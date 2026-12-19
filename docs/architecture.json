@@ -1,0 +1,15 @@
+{
+  "inputs": [
+    "Transmitter signals",
+    "Server commands"
+  ],
+  "repository": "NEXUSWAVE-NODE-TRANSMITTER-CONTROL",
+  "modules": [
+    "State machine",
+    "Interlocks",
+    "Alarms"
+  ],
+  "outputs": [
+    "Authorised control orders"
+  ]
+}
