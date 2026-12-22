@@ -1,3 +1,17 @@
 # Safety
 
 Power is refused unless the external interlock chain is closed, telemetry is fresh and no alarm is active. A fault needs an authorised reset. The physical protection remains the authority.
+
+## Power sequence (simulation, numbers only)
+
+The sequence commands three flags: cooling, supply and drive. Nothing here drives a device or transmits.
+
+- Start: cooling first; the supply after `cooling_lead_ms`; the drive after the supply has been on `supply_settle_ms`.
+- Ordered stop (operator stop or inhibit): the drive goes off at once; the supply after `supply_hold_ms`; the cooling after `cooling_overrun_ms`, both counted from the stop.
+- Trip (interlock chain open, telemetry stale or alarm active, while starting or running): the drive and the supply go off at once, the cooling runs on for `cooling_overrun_ms`, and the fault stays latched. It is cleared only by an authorised reset, on a good chain, once the cooling has stopped.
+- If the chain opens during an ordered stop, the supply goes off at once instead of waiting for its hold time.
+- Inhibit: no start is accepted while it is set; a running or starting transmitter is stopped in order, without a fault.
+- Restart lockout: after the drive has been on, a new start is refused until `restart_lockout_ms` have passed since it went off.
+- Times are milliseconds from a free-running counter and survive its wrap-around.
+
+The timings live in `config/sequence.conf`, which has no hidden defaults. The values shipped are starting numbers for the simulation, not taken from any transmitter, and nothing has been tried on real equipment.
