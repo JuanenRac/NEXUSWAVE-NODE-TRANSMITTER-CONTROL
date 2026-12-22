@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Dónde está:** la versión 0.0.1 es un esqueleto. Lo que existe es una estructura mínima con sus pruebas; las funciones descritas abajo están previstas. Nada se ha probado en hardware real.
+**Dónde está:** versión 0.0.1. Además del esqueleto hay unas primeras piezas que funcionan, probadas solo con pruebas automáticas en un PC; el resto de las funciones de abajo están previstas. Nada se ha probado en hardware real.
 
 ## Resumen
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas.
+Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos y una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes. No gobierna ningún dispositivo ni habla con ningún transmisor.
 
 ## Estado del proyecto
 
@@ -45,8 +45,8 @@ Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes d
 
 | Área | Estado | Qué significa aquí |
 |---|---|---|
-| Software | 🟠 | Esqueleto mínimo; las funciones previstas no están escritas. |
-| Pruebas | 🟠 | Las pruebas cubren solo el esqueleto. |
+| Software | 🟠 | Escrito en parte: existen las primeras piezas; el resto de las funciones previstas no está escrito. |
+| Pruebas | 🟠 | Pruebas automáticas en un PC con datos inventados; sin equipos reales. |
 | Hardware | 🔴 | Nada ha funcionado en hardware real. |
 | Documentación | 🟠 | Ocho README y primeras notas; crecerá con el código. |
 

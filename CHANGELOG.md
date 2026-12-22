@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- README (eight languages): states the interlock state machine and the simulated power sequence, which drive nothing. The repository structure figure lists the folders the repository has now.
 - A power sequence for the transmitter, with numbers only: cooling, supply and drive come on in that order and go off in the reverse order, each step after a configured delay.
 - An inhibit that refuses new starts and stops a running transmitter in order; an open interlock, stale telemetry or an active alarm cuts the drive and the supply at once and latches a fault that only an authorised reset on a good chain clears, after the cooling has finished.
 - A restart lockout after the drive has been on, so the next start waits the configured time.
