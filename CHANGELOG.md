@@ -7,6 +7,7 @@
 - A restart lockout after the drive has been on, so the next start waits the configured time.
 - The sequence timings are read from `config/sequence.conf`; the parser refuses missing, unknown, repeated, non-numeric and inconsistent values.
 - Host tests for the start and stop order and its exact times, refused starts, trips while starting and running, the inhibit, an interlock opening during a stop, the wrap-around of the time counter, the parser and the shipped file.
+- Host tests of the exact time limits and the failure paths: every start and stop boundary to the millisecond, zero delays, each refusal on its own, each trip cause while starting and running, the latched fault and its reset conditions, the restart lockout (with and without the drive having come on), the inhibit paths, the wrap-around of the time counter at each limit, the number and structure checks of the sequence file, and the truth table of the interlocks and the simple enable control.
 - The project manifest states its level of evidence (`evidence`: `none`, nothing has been shown to work on a bench or in use) and whether the repository depends on hardware (`hardware_bound`: `true`).
 
 ### Changed
