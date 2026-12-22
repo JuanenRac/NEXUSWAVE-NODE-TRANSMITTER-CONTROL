@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- A power sequence for the transmitter, with numbers only: cooling, supply and drive come on in that order and go off in the reverse order, each step after a configured delay.
+- An inhibit that refuses new starts and stops a running transmitter in order; an open interlock, stale telemetry or an active alarm cuts the drive and the supply at once and latches a fault that only an authorised reset on a good chain clears, after the cooling has finished.
+- A restart lockout after the drive has been on, so the next start waits the configured time.
+- The sequence timings are read from `config/sequence.conf`; the parser refuses missing, unknown, repeated, non-numeric and inconsistent values.
+- Host tests for the start and stop order and its exact times, refused starts, trips while starting and running, the inhibit, an interlock opening during a stop, the wrap-around of the time counter, the parser and the shipped file.
 - The project manifest states its level of evidence (`evidence`: `none`, nothing has been shown to work on a bench or in use) and whether the repository depends on hardware (`hardware_bound`: `true`).
 
 ### Changed
