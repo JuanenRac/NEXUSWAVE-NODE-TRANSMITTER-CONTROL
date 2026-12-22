@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Stand:** Version 0.0.1 ist ein Grundgerüst. Vorhanden ist eine minimale Struktur mit ihren Tests; die unten beschriebenen Funktionen sind geplant. Nichts wurde auf echter Hardware erprobt.
+**Stand:** Version 0.0.1. Über das Grundgerüst hinaus gibt es erste funktionierende Teile, nur mit automatischen Tests am PC erprobt; die übrigen unten beschriebenen Funktionen sind geplant. Nichts wurde auf echter Hardware erprobt.
 
 ## Überblick
 
 NEXUSWAVE ist eine modulare Plattform aus Knoten, Teilsystemen und Werkzeugen, um analogen UKW-Rundfunk zu erzeugen, zu verarbeiten, zu verteilen, zu überwachen und zu steuern. Sie arbeitet mit MPX im Basisband; sie erzeugt und verstärkt kein HF-Signal.
 
-Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehle berechtigter Benutzer. Erzeugt kein HF-Signal. Kritische Schutzfunktionen bleiben physisch oder in einer unabhängigen Steuerung. Plattform und Senderschnittstellen sind offen.
+Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehle berechtigter Benutzer. Erzeugt kein HF-Signal. Kritische Schutzfunktionen bleiben physisch oder in einer unabhängigen Steuerung. Plattform und Senderschnittstellen sind offen. Heute gibt es, nur mit Tests am PC erprobt: den Zustandsautomaten der Verriegelungen und eine simulierte Einschaltfolge mit Sperre, Abschaltungen und Zeiten aus einer Einstellungsdatei. Sie steuert kein Gerät und spricht mit keinem Sender.
 
 ## Projektstatus
 
@@ -45,8 +45,8 @@ Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehl
 
 | Bereich | Stand | Bedeutung |
 |---|---|---|
-| Software | 🟠 | Minimales Grundgerüst; die geplanten Funktionen fehlen. |
-| Tests | 🟠 | Die Tests decken nur das Grundgerüst ab. |
+| Software | 🟠 | Teilweise geschrieben: die ersten Teile sind da; die übrigen geplanten Funktionen fehlen. |
+| Tests | 🟠 | Automatische Tests am PC mit erfundenen Daten; keine echten Geräte. |
 | Hardware | 🔴 | Nichts lief auf echter Hardware. |
 | Dokumentation | 🟠 | Acht README und erste Notizen; wächst mit dem Code. |
 
