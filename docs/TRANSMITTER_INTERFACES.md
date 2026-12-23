@@ -1,3 +1,45 @@
 # Transmitter interfaces
 
-No transmitter interface is defined yet. Each compatible model will need its own record.
+No interface of a real transmitter is defined yet. Each compatible model will need its own record and an adapter written from the manufacturer's documentation.
+
+## Adapter
+
+`core/transmitter_adapter.hpp` is all the node asks of a control path:
+
+- `send(start | stop)`: true when the path took the order. It does not say that the transmitter acted, and false does not say that it did not.
+- `read()`: off, on, fault or **unknown**, and whether the transmitter's own selector allows remote orders. Anything doubtful (no answer, damaged answer, refusal, contradictory contacts) is unknown, never off.
+
+The calls must not block. A real adapter must report unknown once its last answer is old.
+
+## Simulated adapters
+
+`core/simulated_adapters.hpp` has one for each typical kind of path, all driving a made-up transmitter. The frames, object names and requests are invented for the tests: they are not SNMP, a serial protocol or a web interface of any product, and they open no port, socket or relay.
+
+| Path | What is particular to it | Faults that can be injected |
+|---|---|---|
+| Dry contacts | Pulse outputs; separate "on" and "off" status contacts; no acknowledgement | Cut cable, welded contact, pulses that do not arrive |
+| Serial | Text frames with a checksum | No reply, reply lost, damaged frame, refusal |
+| SNMP | Get and set of numbered values | No reply, reply lost, value out of range, set refused |
+| HTTP | Status codes and a short body | No reply, reply lost, server error or cut body, 401 |
+
+The transmitter itself can be in local mode, report a fault or ignore orders.
+
+## States and orders
+
+`core/transmitter_supervisor.hpp` keeps one of: unknown, off, starting, on, stopping, fault.
+
+- Start takes two steps: `request_start` gives a code, and `confirm_start` with that code, within `confirm_timeout_ms`, sends the order once. The code is used up by any answer. It prevents mistakes; it is not a credential, and who may order is decided by the caller.
+- A start needs `remote_start = on`, authority, good interlocks, a transmitter that says now that it is off, and its selector on remote.
+- `confirm_start` is the only place that sends a start. It is not retried, and nothing starts the transmitter again after a fault, a fault reset, a lost link, a return of the link or a restart of the node.
+- Stop needs no confirmation and is sent in any state.
+- Not reporting on within `start_timeout_ms` sends a stop and latches a fault. Not reporting off within `stop_timeout_ms` latches a fault. While stopping the stop is repeated, and while in fault it is repeated if the transmitter says it is on.
+- While starting or on, a reported fault, a bad interlock chain or a link without a usable reading for `link_timeout_ms` sends a stop and latches a fault. This takes the station off the air when only the control link fails.
+- A transmitter switched on or off by other means is shown as it is.
+- A fault is left only by an authorised reset, with good interlocks and the transmitter saying it is off.
+
+The settings are in `config/transmitter.conf`, without hidden defaults.
+
+## Not done
+
+- No real adapter, no electrical interface and no run on the board.
+- The orders of a `node.command` message still act on the simulated power sequence only. Connecting them here needs a way to carry the confirmation step, which the message contract does not have.

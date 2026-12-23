@@ -16,6 +16,10 @@ The sequence commands three flags: cooling, supply and drive. Nothing here drive
 
 The timings live in `config/sequence.conf`, which has no hidden defaults. The values shipped are starting numbers for the simulation, not taken from any transmitter, and nothing has been tried on real equipment.
 
+## Third-party transmitters (simulation)
+
+The rules for a transmitter with its own sequencing (confirmed start, remote start off by default, time limits, never an automatic power-on) are in `docs/TRANSMITTER_INTERFACES.md`.
+
 ## Orders from the server
 
 `core/commands.hpp` answers the orders `identify`, `restart`, `transmitter.start` and `transmitter.stop` of a `node.command` message with `ack` or `nack`, and then `done` or `failed`, as a `node.command.result` message. An expired order is refused; a repeated `request_id` is answered as before and not carried out again. Starting needs the order and the local permission for remote control, off unless set, and the same interlocks and inhibit as any start; stopping is always taken. It commands the simulated sequence only: the firmware does not receive orders yet.
