@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- README (eight languages): describe the answers to the orders of the server; the firmware receives none. The repository structure figure is up to date.
 ### Added
 
 - Supervision of a third-party transmitter (`core/transmitter_supervisor.hpp`), in simulation: states unknown, off, starting, on, stopping and fault; a start in two steps with a time limit, off by default; a stop always taken; time limits for the start, the stop and the link; no start order after a fault, a lost link or a restart of the node. Settings in `config/transmitter.conf`. The orders from the server are not connected to it yet.

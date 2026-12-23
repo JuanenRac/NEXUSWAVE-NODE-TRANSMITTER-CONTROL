@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE ist eine modulare Plattform aus Knoten, Teilsystemen und Werkzeugen, um analogen UKW-Rundfunk zu erzeugen, zu verarbeiten, zu verteilen, zu überwachen und zu steuern. Sie arbeitet mit MPX im Basisband; sie erzeugt und verstärkt kein HF-Signal.
 
-Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehle berechtigter Benutzer. Erzeugt kein HF-Signal. Kritische Schutzfunktionen bleiben physisch oder in einer unabhängigen Steuerung. Plattform und Senderschnittstellen sind offen. Heute gibt es, nur mit Tests am PC erprobt: den Zustandsautomaten der Verriegelungen und eine simulierte Einschaltfolge mit Sperre, Abschaltungen und Zeiten aus einer Einstellungsdatei. Sie steuert kein Gerät und spricht mit keinem Sender.
+Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehle berechtigter Benutzer. Erzeugt kein HF-Signal. Kritische Schutzfunktionen bleiben physisch oder in einer unabhängigen Steuerung. Plattform und Senderschnittstellen sind offen. Heute gibt es, nur mit Tests am PC erprobt: den Zustandsautomaten der Verriegelungen, eine simulierte Einschaltfolge mit Sperre, Abschaltungen und Zeiten aus einer Einstellungsdatei und die Antworten auf die Befehle des Servers (ACK oder NACK, danach erledigt oder fehlgeschlagen), wobei das Starten eine ab Werk ausgeschaltete örtliche Freigabe braucht. Die Firmware empfängt keine Befehle; sie steuert kein Gerät und spricht mit keinem Sender.
 
 ## Projektstatus
 
