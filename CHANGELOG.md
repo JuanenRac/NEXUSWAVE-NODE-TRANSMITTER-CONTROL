@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- README (eight languages): the quick facts give the number of automated tests. The list of repositories includes NEXUSWAVE-IOS.
 - README in eight languages brought up to date with what is on `main`, generated from NEXUSWAVE-DOCS.
 
 - README (eight languages): describe the answers to the orders of the server; the firmware receives none. The repository structure figure is up to date.
