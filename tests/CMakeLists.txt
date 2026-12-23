@@ -21,6 +21,10 @@ add_test(NAME commands COMMAND test_commands)
 add_executable(test_limits test_limits.cpp)
 add_test(NAME limits COMMAND test_limits)
 
+add_executable(test_transmitter test_transmitter.cpp)
+target_compile_definitions(test_transmitter PRIVATE NEXUSWAVE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../config")
+add_test(NAME transmitter COMMAND test_transmitter)
+
 # The common base (copied from NEXUSWAVE-FIRMWARE, see firmware_base.lock) on a simulated node.
 add_executable(test_basics test_basics.cpp)
 target_include_directories(test_basics PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../core/base")

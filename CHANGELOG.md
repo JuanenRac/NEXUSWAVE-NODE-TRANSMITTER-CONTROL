@@ -4,6 +4,8 @@
 
 ### Added
 
+- Supervision of a third-party transmitter (`core/transmitter_supervisor.hpp`), in simulation: states unknown, off, starting, on, stopping and fault; a start in two steps with a time limit, off by default; a stop always taken; time limits for the start, the stop and the link; no start order after a fault, a lost link or a restart of the node. Settings in `config/transmitter.conf`. The orders from the server are not connected to it yet.
+- An adapter interface for the control path and simulated dry-contact, serial, SNMP and HTTP adapters with injected faults, using invented messages: no protocol of any manufacturer. Host tests only.
 - Orders from the server (`core/commands.hpp`): ACK or NACK, then done or failed; expiry and repeated requests; starting needs a local permission that is off by default. Simulated sequence only, host tests.
 - The common base of the nodes, copied from NEXUSWAVE-FIRMWARE: settings that are kept, identity and status, signed updates by direct package or from GitHub (both off by default) and rollback, with tests on a simulated node (`docs/NODE_BASICS.md`). Nothing has been tried on hardware.
 - Build workflow that packs the ESP32-P4 images unsigned, one per chip revision family (not run on a board).
