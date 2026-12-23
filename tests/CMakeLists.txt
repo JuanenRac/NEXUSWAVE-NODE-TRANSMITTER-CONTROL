@@ -15,6 +15,9 @@ add_executable(test_sequence test_sequence.cpp)
 target_compile_definitions(test_sequence PRIVATE NEXUSWAVE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../config")
 add_test(NAME sequence COMMAND test_sequence)
 
+add_executable(test_commands test_commands.cpp)
+add_test(NAME commands COMMAND test_commands)
+
 add_executable(test_limits test_limits.cpp)
 add_test(NAME limits COMMAND test_limits)
 
