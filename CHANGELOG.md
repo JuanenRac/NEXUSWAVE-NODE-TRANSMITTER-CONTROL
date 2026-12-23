@@ -4,6 +4,7 @@
 
 ### Added
 
+- Orders from the server (`core/commands.hpp`): ACK or NACK, then done or failed; expiry and repeated requests; starting needs a local permission that is off by default. Simulated sequence only, host tests.
 - The common base of the nodes, copied from NEXUSWAVE-FIRMWARE: settings that are kept, identity and status, signed updates by direct package or from GitHub (both off by default) and rollback, with tests on a simulated node (`docs/NODE_BASICS.md`). Nothing has been tried on hardware.
 - Build workflow that packs the ESP32-P4 images unsigned, one per chip revision family (not run on a board).
 - Waveshare ESP32-P4-ETH: Ethernet through its IP101 PHY with DHCP or a fixed address, settings changed on the serial port, a self-test that needs the PHY to answer, and the two ways of updating wired in (both off by default). Steps to write the board in `docs/FLASHING.md`. Not tried on the board.
