@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos y una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes. No gobierna ningún dispositivo ni habla con ningún transmisor.
+Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos, una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes, y las respuestas a las órdenes del servidor (ACK o NACK y después hecha o fallida), con el arranque tras un permiso local apagado por defecto. El firmware no recibe órdenes; no gobierna ningún dispositivo ni habla con ningún transmisor.
 
 ## Estado del proyecto
 

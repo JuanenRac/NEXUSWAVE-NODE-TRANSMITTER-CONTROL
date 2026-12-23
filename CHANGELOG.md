@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- README (eight languages): describe the answers to the orders of the server; the firmware receives none. The repository structure figure is up to date.
 ### Added
 
 - Orders from the server (`core/commands.hpp`): ACK or NACK, then done or failed; expiry and repeated requests; starting needs a local permission that is off by default. Simulated sequence only, host tests.
