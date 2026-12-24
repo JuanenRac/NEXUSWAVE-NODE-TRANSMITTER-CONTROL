@@ -47,3 +47,18 @@ The settings are in `config/transmitter.conf`, without hidden defaults.
 ## Simulated readings
 
 The node has no adapter, so it has nothing to measure. To try the panel, the alarms and the MQTT messages, `sim normal` on the serial port switches on made-up readings: `swr`, `hot` and `supply` put one of them out of its limits, `tx_off` shows the transmitter off, `sim off` ends it, and a restart ends it too. The limits are in `config/readings.conf`, built into the image. Everything that leaves the node is marked: the panel shows a warning, the telemetry carries `simulated`, the alarm codes begin with `sim_` and their message with `Simulated:`. No frame or order of a transmitter is involved.
+
+## Power setpoint and readings (simulation only)
+
+No transmitter is driven: there is no protocol of any manufacturer here. The order `transmitter.power.set` (`{"power_w": 250}`) acts on the simulated transmitter so that the server, Studio and the panel can be tried. It never switches RF on.
+
+| Answer | Meaning |
+|---|---|
+| `ack`, then `done` `simulated` | the setpoint of the simulation changed |
+| `done` `limited_to_node_maximum` | the node applied its own `max_power_w` |
+| `nack` `power_control_off` | `set power_control 1` is missing (off from the factory) |
+| `nack` `no_node_maximum` | `set max_power_w <watts>` is missing |
+| `nack` `no_transmitter_adapter` | the simulation is off: nothing to set |
+| `nack` `fault`, `interlock_open`, `muted` | the node is held; only a lower power is taken |
+
+To try it: `set power_control 1`, `set max_power_w 300`, restart the node, and switch the simulation on (`sim normal` or the panel). Readings reach the server with `mqtt readings 2000` on the serial port: forward and reflected power, SWR, temperatures, supply voltage, drain current, consumption, frequency, setpoint, maximum, interlock, mute and fault, all marked as simulated. A critical alarm stays latched until a simulation mode is chosen again.
