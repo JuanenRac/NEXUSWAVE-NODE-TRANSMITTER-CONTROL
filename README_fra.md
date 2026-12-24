@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Tests | 7 (`ctest`, `unittest`) |
+| Tests | 9 (`ctest`, `unittest`) |
 
 ## Vue d'ensemble
 
 NEXUSWAVE est une plateforme modulaire de nœuds, de sous-systèmes et d'outils pour générer, traiter, distribuer, surveiller et contrôler la radiodiffusion FM analogique. Elle travaille en MPX bande de base ; elle ne génère ni n'amplifie de RF.
 
-Gère des émetteurs compatibles : télémétrie, alarmes, verrouillages et ordres d'utilisateurs autorisés. Il ne génère pas de RF. Les protections critiques restent physiques ou dans un contrôleur indépendant. La plateforme et les interfaces émetteur ne sont pas décidées. Aujourd'hui il y a, essayé uniquement avec des tests sur PC : la machine à états des verrouillages, une séquence de puissance simulée avec inhibition, déclenchements et temps lus dans un fichier de réglages, et les réponses aux ordres du serveur (ACK ou NACK, puis terminé ou échoué), le démarrage exigeant une autorisation locale désactivée par défaut. Le micrologiciel ne reçoit aucun ordre ; il ne commande aucun appareil et ne parle à aucun émetteur. Pour la carte Waveshare ESP32-P4-ETH, son micrologiciel contient aussi le réseau, les réglages par le port série et les mises à jour signées (depuis un paquet ou depuis GitHub, les deux désactivées par défaut) ; il n'a pas tourné sur la carte.
+Gère des émetteurs compatibles : télémétrie, alarmes, verrouillages et ordres d'utilisateurs autorisés. Il ne génère pas de RF. Les protections critiques restent physiques ou dans un contrôleur indépendant. La plateforme et les interfaces émetteur ne sont pas décidées. Aujourd'hui il y a, essayé uniquement avec des tests sur PC : la machine à états des verrouillages, une séquence de puissance simulée avec inhibition, déclenchements et temps lus dans un fichier de réglages, et les réponses aux ordres du serveur (ACK ou NACK, puis terminé ou échoué), le démarrage exigeant une autorisation locale désactivée par défaut. Le micrologiciel ne commande aucun appareil et ne parle à aucun émetteur. Pour la carte Waveshare ESP32-P4-ETH, son micrologiciel contient aussi le réseau, les réglages par le port série et les mises à jour signées (depuis un paquet ou depuis GitHub, les deux désactivées par défaut) ; il n'a pas tourné sur la carte. Sur la puce, il peut donner des mesures SIMULÉES de l'émetteur (puissance, ROS, températures, alimentation et consommation), désactivées à chaque démarrage et activées depuis le port série, avec des limites qui lèvent des alarmes par MQTT et un panneau web ; rien n'est mesuré et aucun ordre ne met la RF en marche. Il accepte aussi un ordre de puissance, désactivé à la livraison et jamais au-dessus du maximum réglé sur le nœud ; seul l'émetteur simulé a une consigne, et simulation désactivée l'ordre est refusé. L'administrateur connecté peut activer la simulation dans le panneau web.
 
 ## État du projet
 

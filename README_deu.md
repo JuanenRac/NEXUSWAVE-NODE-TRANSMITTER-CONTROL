@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Tests | 7 (`ctest`, `unittest`) |
+| Tests | 9 (`ctest`, `unittest`) |
 
 ## Überblick
 
 NEXUSWAVE ist eine modulare Plattform aus Knoten, Teilsystemen und Werkzeugen, um analogen UKW-Rundfunk zu erzeugen, zu verarbeiten, zu verteilen, zu überwachen und zu steuern. Sie arbeitet mit MPX im Basisband; sie erzeugt und verstärkt kein HF-Signal.
 
-Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehle berechtigter Benutzer. Erzeugt kein HF-Signal. Kritische Schutzfunktionen bleiben physisch oder in einer unabhängigen Steuerung. Plattform und Senderschnittstellen sind offen. Heute gibt es, nur mit Tests am PC erprobt: den Zustandsautomaten der Verriegelungen, eine simulierte Einschaltfolge mit Sperre, Abschaltungen und Zeiten aus einer Einstellungsdatei und die Antworten auf die Befehle des Servers (ACK oder NACK, danach erledigt oder fehlgeschlagen), wobei das Starten eine ab Werk ausgeschaltete örtliche Freigabe braucht. Die Firmware empfängt keine Befehle; sie steuert kein Gerät und spricht mit keinem Sender. Für die Platine Waveshare ESP32-P4-ETH enthält die Firmware außerdem das Netzwerk, die Einstellungen über den seriellen Anschluss und signierte Aktualisierungen (aus einem Paket oder von GitHub, beide standardmäßig aus); auf der Platine lief sie noch nicht.
+Verwaltet kompatible Sender: Telemetrie, Alarme, Verriegelungen und Steuerbefehle berechtigter Benutzer. Erzeugt kein HF-Signal. Kritische Schutzfunktionen bleiben physisch oder in einer unabhängigen Steuerung. Plattform und Senderschnittstellen sind offen. Heute gibt es, nur mit Tests am PC erprobt: den Zustandsautomaten der Verriegelungen, eine simulierte Einschaltfolge mit Sperre, Abschaltungen und Zeiten aus einer Einstellungsdatei und die Antworten auf die Befehle des Servers (ACK oder NACK, danach erledigt oder fehlgeschlagen), wobei das Starten eine ab Werk ausgeschaltete örtliche Freigabe braucht. Die Firmware steuert kein Gerät und spricht mit keinem Sender. Für die Platine Waveshare ESP32-P4-ETH enthält die Firmware außerdem das Netzwerk, die Einstellungen über den seriellen Anschluss und signierte Aktualisierungen (aus einem Paket oder von GitHub, beide standardmäßig aus); auf der Platine lief sie noch nicht. Auf dem Chip kann er SIMULIERTE Senderwerte liefern (Leistung, SWR, Temperaturen, Versorgung und Verbrauch), bei jedem Start aus und über den seriellen Anschluss eingeschaltet, mit Grenzwerten, die Alarme über MQTT auslösen, und einem Webpanel; gemessen wird nichts, und kein Befehl schaltet HF ein. Er nimmt außerdem einen Leistungsbefehl an, ab Werk ausgeschaltet und nie über dem am Knoten eingestellten Höchstwert; nur der simulierte Sender hat einen Sollwert, und bei ausgeschalteter Simulation wird der Befehl abgelehnt. Der angemeldete Administrator kann die Simulation im Webpanel schalten.
 
 ## Projektstatus
 

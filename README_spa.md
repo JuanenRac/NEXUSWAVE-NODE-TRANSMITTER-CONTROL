@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Pruebas | 7 (`ctest`, `unittest`) |
+| Pruebas | 9 (`ctest`, `unittest`) |
 
 ## Resumen
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos, una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes, y las respuestas a las órdenes del servidor (ACK o NACK y después hecha o fallida), con el arranque tras un permiso local apagado por defecto. El firmware no recibe órdenes; no gobierna ningún dispositivo ni habla con ningún transmisor. Para la placa Waveshare ESP32-P4-ETH su firmware tiene además la red, los ajustes por el puerto serie y las actualizaciones firmadas (desde un paquete o desde GitHub, las dos apagadas por defecto); no se ha ejecutado en la placa.
+Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos, una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes, y las respuestas a las órdenes del servidor (ACK o NACK y después hecha o fallida), con el arranque tras un permiso local apagado por defecto. El firmware no gobierna ningún dispositivo ni habla con ningún transmisor. Para la placa Waveshare ESP32-P4-ETH su firmware tiene además la red, los ajustes por el puerto serie y las actualizaciones firmadas (desde un paquete o desde GitHub, las dos apagadas por defecto); no se ha ejecutado en la placa. En el chip puede dar lecturas SIMULADAS del transmisor (potencia, ROE, temperaturas, alimentación y consumo), apagadas en cada arranque y encendidas desde el puerto serie, con límites que levantan alarmas por MQTT y un panel en la web; no se mide nada y ninguna orden enciende la RF. Admite además una orden de potencia, apagada de fábrica y nunca por encima del máximo puesto en el nodo; solo el transmisor simulado tiene consigna, y con la simulación apagada la orden se rechaza. El administrador con sesión puede activar la simulación desde el panel web.
 
 ## Estado del proyecto
 
