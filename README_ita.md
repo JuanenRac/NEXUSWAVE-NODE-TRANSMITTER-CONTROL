@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Test | 7 (`ctest`, `unittest`) |
+| Test | 9 (`ctest`, `unittest`) |
 
 ## Panoramica
 
 NEXUSWAVE è una piattaforma modulare di nodi, sottosistemi e strumenti per generare, elaborare, distribuire, sorvegliare e controllare la radiodiffusione FM analogica. Lavora con MPX in banda base; non genera né amplifica RF.
 
-Gestisce trasmettitori compatibili: telemetria, allarmi, interblocchi e comandi di utenti autorizzati. Non genera RF. Le protezioni critiche restano fisiche o in un controllore indipendente. Piattaforma e interfacce verso il trasmettitore non sono decise. Oggi ci sono, provati solo con test su PC: la macchina a stati degli interblocchi, una sequenza di potenza simulata con inibizione, scatti e tempi letti da un file di impostazioni e le risposte ai comandi del server (ACK o NACK, poi eseguito o fallito), con l'avvio subordinato a un permesso locale spento in origine. Il firmware non riceve comandi; non comanda alcun dispositivo e non dialoga con alcun trasmettitore. Per la scheda Waveshare ESP32-P4-ETH il firmware ha anche la rete, le impostazioni dalla porta seriale e gli aggiornamenti firmati (da un pacchetto o da GitHub, entrambi disattivati per impostazione predefinita); non è stato eseguito sulla scheda.
+Gestisce trasmettitori compatibili: telemetria, allarmi, interblocchi e comandi di utenti autorizzati. Non genera RF. Le protezioni critiche restano fisiche o in un controllore indipendente. Piattaforma e interfacce verso il trasmettitore non sono decise. Oggi ci sono, provati solo con test su PC: la macchina a stati degli interblocchi, una sequenza di potenza simulata con inibizione, scatti e tempi letti da un file di impostazioni e le risposte ai comandi del server (ACK o NACK, poi eseguito o fallito), con l'avvio subordinato a un permesso locale spento in origine. Il firmware non comanda alcun dispositivo e non dialoga con alcun trasmettitore. Per la scheda Waveshare ESP32-P4-ETH il firmware ha anche la rete, le impostazioni dalla porta seriale e gli aggiornamenti firmati (da un pacchetto o da GitHub, entrambi disattivati per impostazione predefinita); non è stato eseguito sulla scheda. Sul chip può fornire letture SIMULATE del trasmettitore (potenza, ROS, temperature, alimentazione e consumo), spente a ogni avvio e attivate dalla porta seriale, con limiti che generano allarmi via MQTT e un pannello web; nulla è misurato e nessun comando accende la RF. Accetta anche un comando di potenza, spento alla consegna e mai oltre il massimo impostato sul nodo; solo il trasmettitore simulato ha un valore impostato, e con la simulazione spenta il comando è rifiutato. L'amministratore connesso può attivare la simulazione dal pannello web.
 
 ## Stato del progetto
 

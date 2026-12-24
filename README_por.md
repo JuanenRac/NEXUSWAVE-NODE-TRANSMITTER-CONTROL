@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Testes | 7 (`ctest`, `unittest`) |
+| Testes | 9 (`ctest`, `unittest`) |
 
 ## Resumo
 
 O NEXUSWAVE é uma plataforma modular de nós, subsistemas e ferramentas para gerar, processar, distribuir, supervisionar e controlar a radiodifusão FM analógica. Trabalha com MPX em banda base; não gera nem amplifica RF.
 
-Gere transmissores compatíveis: telemetria, alarmes, interbloqueios e ordens de controlo de utilizadores autorizados. Não gera RF. As proteções críticas continuam a ser físicas ou de um controlador independente. A plataforma e as interfaces com o transmissor não estão decididas. Hoje tem, experimentado apenas com testes no PC: a máquina de estados dos encravamentos, uma sequência de potência simulada com inibição, disparos e tempos lidos de um ficheiro de definições, e as respostas às ordens do servidor (ACK ou NACK e depois concluída ou falhada), ficando o arranque dependente de uma permissão local desligada por omissão. O firmware não recebe ordens; não comanda nenhum dispositivo nem comunica com nenhum emissor. Para a placa Waveshare ESP32-P4-ETH o seu firmware tem ainda a rede, as definições pela porta série e as atualizações assinadas (de um pacote ou do GitHub, ambas desligadas por predefinição); não foi executado na placa.
+Gere transmissores compatíveis: telemetria, alarmes, interbloqueios e ordens de controlo de utilizadores autorizados. Não gera RF. As proteções críticas continuam a ser físicas ou de um controlador independente. A plataforma e as interfaces com o transmissor não estão decididas. Hoje tem, experimentado apenas com testes no PC: a máquina de estados dos encravamentos, uma sequência de potência simulada com inibição, disparos e tempos lidos de um ficheiro de definições, e as respostas às ordens do servidor (ACK ou NACK e depois concluída ou falhada), ficando o arranque dependente de uma permissão local desligada por omissão. O firmware não comanda nenhum dispositivo nem comunica com nenhum emissor. Para a placa Waveshare ESP32-P4-ETH o seu firmware tem ainda a rede, as definições pela porta série e as atualizações assinadas (de um pacote ou do GitHub, ambas desligadas por predefinição); não foi executado na placa. No chip pode dar leituras SIMULADAS do emissor (potência, ROE, temperaturas, alimentação e consumo), desligadas em cada arranque e ligadas pela porta série, com limites que levantam alarmes por MQTT e um painel web; nada é medido e nenhuma ordem liga a RF. Aceita também uma ordem de potência, desligada de origem e nunca acima do máximo definido no nó; só o emissor simulado tem um valor definido e, com a simulação desligada, a ordem é recusada. O administrador com sessão pode ligar a simulação no painel web.
 
 ## Estado do projeto
 
