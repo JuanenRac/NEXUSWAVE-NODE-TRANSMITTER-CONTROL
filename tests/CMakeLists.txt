@@ -33,3 +33,8 @@ add_test(NAME basics COMMAND test_basics)
 # What the node answers over the MQTT link while the chip has no path to a transmitter.
 add_executable(test_link_app test_link_app.cpp)
 add_test(NAME link_app COMMAND test_link_app)
+
+# The simulated readings, the limits of config/readings.conf and the alarms.
+add_executable(test_readings test_readings.cpp)
+target_compile_definitions(test_readings PRIVATE NEXUSWAVE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../config")
+add_test(NAME readings COMMAND test_readings)

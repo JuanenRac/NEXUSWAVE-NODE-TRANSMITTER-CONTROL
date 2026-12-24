@@ -43,3 +43,7 @@ The settings are in `config/transmitter.conf`, without hidden defaults.
 
 - No real adapter, no electrical interface and no run on the board.
 - The orders of a `node.command` message still act on the simulated power sequence only. Connecting them here needs a way to carry the confirmation step, which the message contract does not have.
+
+## Simulated readings
+
+The node has no adapter, so it has nothing to measure. To try the panel, the alarms and the MQTT messages, `sim normal` on the serial port switches on made-up readings: `swr`, `hot` and `supply` put one of them out of its limits, `tx_off` shows the transmitter off, `sim off` ends it, and a restart ends it too. The limits are in `config/readings.conf`, built into the image. Everything that leaves the node is marked: the panel shows a warning, the telemetry carries `simulated`, the alarm codes begin with `sim_` and their message with `Simulated:`. No frame or order of a transmitter is involved.
