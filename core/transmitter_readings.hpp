@@ -16,7 +16,11 @@
 
 namespace nexuswave {
 
-enum class SimScenario { kOff, kNormal, kHighSwr, kHot, kSupplyLow, kTransmitterOff };
+enum class SimScenario { kOff, kNormal, kHighSwr, kHot, kSupplyLow, kTransmitterOff, kInterlockOpen, kMuted };
+
+// Made-up figures of the simulated transmitter: the power it gives when none was ordered, and its frequency.
+constexpr double kSimNominalPowerW = 300.0;
+constexpr double kSimFrequencyMhz = 98.0;
 
 constexpr std::size_t kTxReadings = 8;
 constexpr const char* kTxReadingNames[kTxReadings] = {"forward_power_w",         "reflected_power_w", "swr",
@@ -33,13 +37,16 @@ inline double standing_wave_ratio(double forward_w, double reflected_w) {
 }
 
 // The same scenario and second always give the same values: a small ripple around made-up figures.
-inline TxSample simulate_transmitter(SimScenario scenario, std::uint64_t second) {
+// target_w: the power setpoint; forward and reflected power, current and consumption follow it.
+inline TxSample simulate_transmitter(SimScenario scenario, std::uint64_t second, double target_w = kSimNominalPowerW) {
     const double ripple = static_cast<double>(static_cast<int>(second % 7) - 3) / 3.0;  // -1 to 1
-    const bool on = scenario != SimScenario::kTransmitterOff && scenario != SimScenario::kOff;
-    const double forward = on ? 300.0 + 3.0 * ripple : 0.0;
-    const double reflected = !on ? 0.0 : scenario == SimScenario::kHighSwr ? 82.0 + ripple : 3.0 + 0.3 * ripple;
+    const bool on = scenario != SimScenario::kTransmitterOff && scenario != SimScenario::kOff &&
+                    scenario != SimScenario::kInterlockOpen && scenario != SimScenario::kMuted;
+    const double share = on ? target_w / kSimNominalPowerW : 0.0;
+    const double forward = (300.0 + 3.0 * ripple) * share;
+    const double reflected = (scenario == SimScenario::kHighSwr ? 82.0 + ripple : 3.0 + 0.3 * ripple) * share;
     const double supply = scenario == SimScenario::kSupplyLow ? 42.0 + 0.2 * ripple : 48.0 + 0.2 * ripple;
-    const double current = on ? 9.6 + 0.2 * ripple : 0.0;
+    const double current = (9.6 + 0.2 * ripple) * share;
     const double pa = scenario == SimScenario::kHot ? 88.0 + ripple : on ? 55.0 + ripple : 25.0 + ripple;
     const double exhaust = scenario == SimScenario::kHot ? 62.0 + ripple : on ? 40.0 + ripple : 24.0 + ripple;
     const double consumption = on ? supply * current + 40.0 : 25.0 + ripple;
@@ -76,6 +83,20 @@ inline TxState tx_evaluate(double value, const TxBand& band) {
     if (std::isnan(value)) return TxState::kUnknown;
     if (value < band.alarm_low || value > band.alarm_high) return TxState::kAlarm;
     return value < band.warn_low || value > band.warn_high ? TxState::kWarn : TxState::kOk;
+}
+
+// The limits of config/readings.conf are those of the nominal power: the forward power is judged against the setpoint, and
+// the upper limits of current and consumption grow with a setpoint above the nominal one.
+inline TxBand tx_scaled_band(std::size_t index, TxBand band, double target_w) {
+    const double share = target_w / kSimNominalPowerW;
+    const std::string name = kTxReadingNames[index];
+    if (name == "forward_power_w") {
+        band = TxBand{band.alarm_low * share, band.warn_low * share, band.warn_high * share, band.alarm_high * share};
+    } else if ((name == "drain_current_a" || name == "consumption_w") && share > 1.0) {
+        band.warn_high *= share;
+        band.alarm_high *= share;
+    }
+    return band;
 }
 
 // Reads "<reading>.<limit> = value" lines (config/readings.conf). No hidden defaults: every key once, no unknown keys,

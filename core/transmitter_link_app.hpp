@@ -2,14 +2,16 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // No protocol of a transmitter is implemented (transmitter_adapter.hpp), so the node cannot switch one on or off and
-// must not answer as if it had: both orders are refused. The readings exist only as a simulation, off at every start and
-// switched on from the serial port (`sim normal`); they are marked as simulated wherever they go. Nothing here switches
-// RF on.
+// must not answer as if it had: both orders are refused. The readings and the power setpoint exist only as a simulation,
+// off at every start and switched on from the serial port (`sim normal`) or the web panel; everything it gives is marked
+// as simulated. Nothing here switches RF on.
 
 #pragma once
 
+#include <array>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -21,6 +23,8 @@
 
 namespace nexuswave {
 
+constexpr const char* kPowerOrder = "transmitter.power.set";
+
 class TransmitterLinkApp : public NodeWithout {
 public:
     // limits_text: the content of config/readings.conf. seconds: a counter of seconds (the steady clock when empty).
@@ -29,78 +33,202 @@ public:
         limits_ok_ = parse_tx_limits(limits_text, limits_, limits_error_);
     }
 
+    void use_settings(const Settings& settings) override {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        power_control_ = settings.power_control == "1";
+        max_power_w_ = std::strtod(settings.max_power_w.c_str(), nullptr);
+    }
+
+    std::vector<std::string> capabilities() override {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return power_control_ ? std::vector<std::string>{kPowerOrder} : std::vector<std::string>{};
+    }
+
     bool handle(const NodeOrder& order, std::vector<NodeAnswer>& answers) override {
-        if (order.name != "transmitter.start" && order.name != "transmitter.stop") return false;
-        answers = {{"nack", "no_transmitter_adapter"}};
+        if (order.name == "transmitter.start" || order.name == "transmitter.stop") {
+            answers = {{"nack", "no_transmitter_adapter"}};
+            return true;
+        }
+        if (order.name != kPowerOrder) return false;
+        double wanted = 0.0;
+        if (!power_of(order.arguments, wanted)) {
+            answers = {{"nack", "invalid_power"}};
+            return true;
+        }
+        const std::lock_guard<std::mutex> lock(mutex_);
+        step();
+        if (const char* refusal = refusal_of(wanted)) {
+            answers = {{"nack", refusal}};
+            return true;
+        }
+        // The maximum of the node wins over whatever was asked.
+        const bool limited = wanted > max_power_w_;
+        setpoint_w_ = limited ? max_power_w_ : wanted;
+        answers = {{"ack", ""}, {"done", limited ? "limited_to_node_maximum" : "simulated"}};
         return true;
     }
 
     std::vector<std::string> health_messages() override {
         std::vector<std::string> out = NodeWithout::health_messages();
-        if (scenario() != SimScenario::kOff) out.push_back("simulated_readings");
+        const std::lock_guard<std::mutex> lock(mutex_);
+        if (scenario_ != SimScenario::kOff) out.push_back("simulated_readings");
         return out;
     }
 
-    // "sim", "sim off|normal|swr|hot|supply|tx_off" on the serial port. False when the line is not one of them.
+    std::vector<std::string> sim_modes() override {
+        std::vector<std::string> out;
+        for (const auto& item : words()) out.push_back(item.first);
+        return out;
+    }
+
+    std::string sim_mode() override {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& item : words()) {
+            if (item.second == scenario_) return item.first;
+        }
+        return "off";
+    }
+
+    // Choosing a mode, the same one too, is the reset of a latched fault of the simulation.
+    bool set_sim(const std::string& mode) override {
+        for (const auto& item : words()) {
+            if (mode != item.first) continue;
+            if (item.second != SimScenario::kOff && !limits_ok_) return false;
+            const std::lock_guard<std::mutex> lock(mutex_);
+            scenario_ = item.second;
+            latched_.fill(false);
+            return true;
+        }
+        return false;
+    }
+
+    // "sim", "sim off|normal|swr|hot|supply|tx_off|interlock|mute" on the serial port. False when the line is not one of
+    // them.
     bool command(const std::string& line, std::string& answer) {
         if (line != "sim" && line.rfind("sim ", 0) != 0) return false;
         const std::string word = line.size() > 4 ? line.substr(4) : std::string();
-        static const std::pair<const char*, SimScenario> kWords[] = {
-            {"off", SimScenario::kOff},     {"normal", SimScenario::kNormal},    {"swr", SimScenario::kHighSwr},
-            {"hot", SimScenario::kHot},     {"supply", SimScenario::kSupplyLow}, {"tx_off", SimScenario::kTransmitterOff}};
-        for (const auto& item : kWords) {
-            if (word != item.first) continue;
-            if (item.second != SimScenario::kOff && !limits_ok_) {
-                answer = "no simulation: " + limits_error_;
-                return true;
-            }
-            const std::lock_guard<std::mutex> lock(mutex_);
-            scenario_ = item.second;
-            answer = item.second == SimScenario::kOff ? "simulated readings off" : "SIMULATED readings on: nothing is measured";
-            return true;
+        if (set_sim(word)) {
+            answer = word == "off" ? "simulated readings off" : "SIMULATED readings on: nothing is measured";
+        } else if (!limits_ok_ && !word.empty()) {
+            answer = "no simulation: " + limits_error_;
+        } else {
+            answer = "sim off | normal | swr | hot | supply | tx_off | interlock | mute (made-up readings, not kept after a restart)";
         }
-        answer = "sim off | normal | swr | hot | supply | tx_off (made-up readings, not kept after a restart)";
         return true;
     }
 
     bool panel_view(PanelView& out) override {
-        const SimScenario now = scenario();
-        if (now == SimScenario::kOff) return false;
-        const TxSample sample = simulate_transmitter(now, second());
+        const std::lock_guard<std::mutex> lock(mutex_);
+        if (scenario_ == SimScenario::kOff) return false;
+        const Snapshot now = step();
         out.simulated = true;
         for (std::size_t i = 0; i < kTxReadings; ++i) {
-            out.readings.push_back({kTxReadingNames[i], text(sample[i]), state_of(now, i, sample[i])});
+            out.readings.push_back({kTxReadingNames[i], text(now.sample[i]), state_of(i, now)});
         }
+        out.readings.push_back({"frequency_mhz", text(kSimFrequencyMhz), ""});
+        out.readings.push_back({"power_setpoint_w", text(now.target_w), ""});
+        out.readings.push_back({"power_max_w", max_power_w_ > 0.0 ? text(max_power_w_) : "-", ""});
+        const bool open = scenario_ == SimScenario::kInterlockOpen;
+        const bool muted = scenario_ == SimScenario::kMuted;
+        out.readings.push_back({"interlock", open ? "open" : "closed", open ? "alarm" : "ok"});
+        out.readings.push_back({"muted", muted ? "yes" : "no", muted ? "warn" : "ok"});
+        out.readings.push_back({"fault", faulted() ? "yes" : "no", faulted() ? "alarm" : "ok"});
         return true;
     }
 
     bool readings(NodeReadings& out) override {
-        const SimScenario now = scenario();
-        if (now == SimScenario::kOff) return false;
-        const TxSample sample = simulate_transmitter(now, second());
+        const std::lock_guard<std::mutex> lock(mutex_);
+        if (scenario_ == SimScenario::kOff) return false;
+        const Snapshot now = step();
         out = NodeReadings{"transmitter.status", {}, true};
-        for (std::size_t i = 0; i < kTxReadings; ++i) out.metrics.emplace_back(kTxReadingNames[i], sample[i]);
+        for (std::size_t i = 0; i < kTxReadings; ++i) out.metrics.emplace_back(kTxReadingNames[i], now.sample[i]);
+        out.metrics.emplace_back("frequency_mhz", kSimFrequencyMhz);
+        out.metrics.emplace_back("power_setpoint_w", now.target_w);
+        out.metrics.emplace_back("power_max_w", max_power_w_);
+        out.metrics.emplace_back("interlock_open", scenario_ == SimScenario::kInterlockOpen ? 1.0 : 0.0);
+        out.metrics.emplace_back("muted", scenario_ == SimScenario::kMuted ? 1.0 : 0.0);
+        out.metrics.emplace_back("fault_active", faulted() ? 1.0 : 0.0);
         return true;
     }
 
-    // One alarm for each reading; all of them inactive (cleared) while the simulation is off.
+    // One alarm for each reading; all of them inactive (cleared) while the simulation is off. A critical one is latched: it
+    // stays until a simulation mode is chosen again, so that a lower power does not clear the fault by itself.
     std::vector<NodeAlarm> alarms() override {
-        const SimScenario now = scenario();
-        const TxSample sample = simulate_transmitter(now, second());
+        const std::lock_guard<std::mutex> lock(mutex_);
+        const Snapshot now = step();
         std::vector<NodeAlarm> out;
         for (std::size_t i = 0; i < kTxReadings; ++i) {
-            const std::string state = now == SimScenario::kOff ? std::string() : state_of(now, i, sample[i]);
-            const bool active = state == "warn" || state == "alarm";
-            out.push_back({std::string("sim_") + kTxReadingNames[i], state == "alarm" ? "critical" : "warning",
-                           std::string("Simulated: ") + kTxReadingNames[i] + (active ? " " + text(sample[i]) : ""), active});
+            const std::string state = scenario_ == SimScenario::kOff ? std::string() : state_of(i, now);
+            const bool active = latched_[i] || state == "warn" || state == "alarm";
+            out.push_back({std::string("sim_") + kTxReadingNames[i], latched_[i] || state == "alarm" ? "critical" : "warning",
+                           std::string("Simulated: ") + kTxReadingNames[i] + (active ? " " + text(now.sample[i]) : ""), active});
         }
         return out;
     }
 
 private:
-    SimScenario scenario() {
-        const std::lock_guard<std::mutex> lock(mutex_);
-        return scenario_;
+    struct Snapshot {
+        TxSample sample;
+        double target_w = 0.0;
+    };
+
+    static const std::array<std::pair<const char*, SimScenario>, 8>& words() {
+        static const std::array<std::pair<const char*, SimScenario>, 8> kWords = {{{"off", SimScenario::kOff},
+                                                                                   {"normal", SimScenario::kNormal},
+                                                                                   {"swr", SimScenario::kHighSwr},
+                                                                                   {"hot", SimScenario::kHot},
+                                                                                   {"supply", SimScenario::kSupplyLow},
+                                                                                   {"tx_off", SimScenario::kTransmitterOff},
+                                                                                   {"interlock", SimScenario::kInterlockOpen},
+                                                                                   {"mute", SimScenario::kMuted}}};
+        return kWords;
+    }
+
+    static bool power_of(const Json* arguments, double& out) {
+        if (arguments == nullptr || arguments->members.size() != 1) return false;
+        const Json* value = arguments->member("power_w");
+        if (value == nullptr || value->type != Json::Type::kNumber) return false;
+        out = std::strtod(value->text.c_str(), nullptr);
+        return out >= 0.0 && out <= 100000.0;
+    }
+
+    // The setpoint in use: what was ordered, or the nominal figure of the simulation; never over the maximum of the node.
+    double target() const {
+        const double wanted = setpoint_w_ >= 0.0 ? setpoint_w_ : kSimNominalPowerW;
+        return max_power_w_ > 0.0 && wanted > max_power_w_ ? max_power_w_ : wanted;
+    }
+
+    bool faulted() const {
+        for (const bool one : latched_) {
+            if (one) return true;
+        }
+        return false;
+    }
+
+    // Why a power order is not taken, or nullptr. Fault, interlock and mute come before the order; lowering is always
+    // taken.
+    const char* refusal_of(double wanted) const {
+        if (!power_control_) return "power_control_off";
+        if (max_power_w_ <= 0.0) return "no_node_maximum";
+        if (scenario_ == SimScenario::kOff) return "no_transmitter_adapter";
+        if (wanted <= target()) return nullptr;
+        if (faulted()) return "fault";
+        if (scenario_ == SimScenario::kInterlockOpen) return "interlock_open";
+        if (scenario_ == SimScenario::kMuted) return "muted";
+        return nullptr;
+    }
+
+    // The values of this second, and the critical ones latched. The caller holds the lock.
+    Snapshot step() {
+        Snapshot now;
+        now.target_w = target();
+        now.sample = simulate_transmitter(scenario_, second(), now.target_w);
+        if (scenario_ != SimScenario::kOff) {
+            for (std::size_t i = 0; i < kTxReadings; ++i) {
+                if (state_of(i, now) == "alarm") latched_[i] = true;
+            }
+        }
+        return now;
     }
 
     std::uint64_t second() const {
@@ -110,13 +238,12 @@ private:
     }
 
     // With the transmitter off there is no power or current to judge.
-    std::string state_of(SimScenario now, std::size_t index, double value) const {
+    std::string state_of(std::size_t index, const Snapshot& now) const {
         const std::string name = kTxReadingNames[index];
-        if (now == SimScenario::kTransmitterOff &&
-            (name == "forward_power_w" || name == "swr" || name == "drain_current_a")) {
-            return {};
-        }
-        return tx_state_name(tx_evaluate(value, limits_[index]));
+        const bool silent = scenario_ == SimScenario::kTransmitterOff || scenario_ == SimScenario::kInterlockOpen ||
+                            scenario_ == SimScenario::kMuted;
+        if (silent && (name == "forward_power_w" || name == "swr" || name == "drain_current_a")) return {};
+        return tx_state_name(tx_evaluate(now.sample[index], tx_scaled_band(index, limits_[index], now.target_w)));
     }
 
     static std::string text(double value) {
@@ -132,6 +259,10 @@ private:
     bool limits_ok_ = false;
     std::mutex mutex_;
     SimScenario scenario_ = SimScenario::kOff;
+    std::array<bool, kTxReadings> latched_{};
+    bool power_control_ = false;
+    double max_power_w_ = 0.0;
+    double setpoint_w_ = -1.0;  // none ordered
 };
 
 }  // namespace nexuswave

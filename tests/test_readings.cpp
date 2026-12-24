@@ -55,11 +55,11 @@ int main() {
     CHECK(!app.command("show", answer));
     CHECK(app.command("sim bogus", answer) && answer.rfind("sim off", 0) == 0);
     CHECK(app.command("sim normal", answer));
-    CHECK(app.panel_view(view) && view.simulated && view.readings.size() == kTxReadings);
+    CHECK(app.panel_view(view) && view.simulated && view.readings.size() == kTxReadings + 6);
     for (now = 0; now < 7; ++now) {
         for (const NodeAlarm& alarm : app.alarms()) CHECK(!alarm.active);
     }
-    CHECK(app.readings(found) && found.simulated && found.type == "transmitter.status" && found.metrics.size() == kTxReadings);
+    CHECK(app.readings(found) && found.simulated && found.type == "transmitter.status" && found.metrics.size() == kTxReadings + 6);
     CHECK(app.health_messages().size() == 2);
 
     CHECK(app.command("sim swr", answer));

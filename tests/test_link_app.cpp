@@ -17,6 +17,84 @@ struct Recorder : LinkClient {
     }
 };
 
+static const char* const kLimits =
+    "forward_power_w.alarm_low=200\nforward_power_w.warn_low=270\nforward_power_w.warn_high=330\nforward_power_w.alarm_high=360\n"
+    "reflected_power_w.alarm_low=0\nreflected_power_w.warn_low=0\nreflected_power_w.warn_high=15\nreflected_power_w.alarm_high=30\n"
+    "swr.alarm_low=1\nswr.warn_low=1\nswr.warn_high=1.5\nswr.alarm_high=2\n"
+    "pa_temperature_c.alarm_low=-20\npa_temperature_c.warn_low=0\npa_temperature_c.warn_high=70\npa_temperature_c.alarm_high=80\n"
+    "exhaust_temperature_c.alarm_low=-20\nexhaust_temperature_c.warn_low=0\nexhaust_temperature_c.warn_high=50\n"
+    "exhaust_temperature_c.alarm_high=60\n"
+    "supply_voltage_v.alarm_low=44\nsupply_voltage_v.warn_low=46\nsupply_voltage_v.warn_high=50\nsupply_voltage_v.alarm_high=52\n"
+    "drain_current_a.alarm_low=0\ndrain_current_a.warn_low=0\ndrain_current_a.warn_high=11\ndrain_current_a.alarm_high=13\n"
+    "consumption_w.alarm_low=0\nconsumption_w.warn_low=0\nconsumption_w.warn_high=580\nconsumption_w.alarm_high=650\n";
+
+static std::vector<std::string> ask(TransmitterLinkApp& app, const std::string& arguments) {
+    Json parsed;
+    NodeOrder order{"r", kPowerOrder, 2000, parse_json(arguments, parsed) ? &parsed : nullptr};
+    std::vector<NodeAnswer> answers;
+    std::vector<std::string> out;
+    if (app.handle(order, answers)) {
+        for (const NodeAnswer& answer : answers) out.push_back(answer.result + ":" + answer.reason);
+    }
+    return out;
+}
+
+static double metric(TransmitterLinkApp& app, const std::string& name) {
+    NodeReadings found;
+    if (!app.readings(found) || !found.simulated) return -1.0;
+    for (const auto& item : found.metrics) {
+        if (item.first == name) return item.second;
+    }
+    return -1.0;
+}
+
+// The setpoint: off from the factory, never over the maximum of the node, and held back by a fault, the interlock or mute.
+static int power_orders() {
+    int failures = 0;
+    const auto expect = [&failures](bool condition, int line) {
+        if (!condition) {
+            std::printf("FAIL line %d\n", line);
+            ++failures;
+        }
+    };
+    using Answers = std::vector<std::string>;
+    TransmitterLinkApp app(kLimits, [] { return std::uint64_t{3}; });
+    expect(ask(app, "{\"power_w\":100}") == Answers{"nack:power_control_off"}, __LINE__);
+    expect(app.capabilities().empty() && app.sim_mode() == "off", __LINE__);
+    Settings settings;
+    settings.set("power_control", "1");
+    app.use_settings(settings);
+    expect(ask(app, "{\"power_w\":100}") == Answers{"nack:no_node_maximum"}, __LINE__);
+    settings.set("max_power_w", "250");
+    app.use_settings(settings);
+    expect(app.capabilities() == Answers{kPowerOrder}, __LINE__);
+    expect(ask(app, "{\"power_w\":100}") == Answers{"nack:no_transmitter_adapter"}, __LINE__);
+    expect(app.set_sim("normal"), __LINE__);
+    expect(metric(app, "power_setpoint_w") == 250.0 && metric(app, "power_max_w") == 250.0, __LINE__);
+    expect(metric(app, "frequency_mhz") == kSimFrequencyMhz, __LINE__);
+    expect(ask(app, "{\"power_w\":100}") == (Answers{"ack:", "done:simulated"}), __LINE__);
+    expect(metric(app, "forward_power_w") == 100.0 && metric(app, "fault_active") == 0.0, __LINE__);
+    expect(ask(app, "{\"power_w\":5000}") == (Answers{"ack:", "done:limited_to_node_maximum"}), __LINE__);
+    expect(metric(app, "forward_power_w") == 250.0, __LINE__);
+    expect(ask(app, "{\"power_w\":-1}") == Answers{"nack:invalid_power"}, __LINE__);
+    expect(ask(app, "{\"power_w\":\"5\"}") == Answers{"nack:invalid_power"}, __LINE__);
+    expect(ask(app, "{}") == Answers{"nack:invalid_power"}, __LINE__);
+    expect(app.set_sim("mute"), __LINE__);
+    expect(metric(app, "muted") == 1.0 && metric(app, "forward_power_w") == 0.0, __LINE__);
+    expect(ask(app, "{\"power_w\":50}") == (Answers{"ack:", "done:simulated"}), __LINE__);
+    expect(ask(app, "{\"power_w\":200}") == Answers{"nack:muted"}, __LINE__);
+    expect(app.set_sim("interlock"), __LINE__);
+    expect(metric(app, "interlock_open") == 1.0 && ask(app, "{\"power_w\":200}") == Answers{"nack:interlock_open"}, __LINE__);
+    expect(app.set_sim("swr"), __LINE__);
+    expect(metric(app, "fault_active") == 1.0 && ask(app, "{\"power_w\":200}") == Answers{"nack:fault"}, __LINE__);
+    // Latched: taking the power away does not clear it, choosing a mode again does.
+    expect(ask(app, "{\"power_w\":0}") == (Answers{"ack:", "done:simulated"}), __LINE__);
+    expect(metric(app, "fault_active") == 1.0, __LINE__);
+    expect(app.set_sim("normal") && metric(app, "fault_active") == 0.0, __LINE__);
+    expect(!app.set_sim("on") && app.sim_modes().front() == "off", __LINE__);
+    return failures;
+}
+
 int main() {
     TransmitterLinkApp app;
     Recorder client;
@@ -35,6 +113,7 @@ int main() {
         }
     }
     if (app.health_messages() != std::vector<std::string>{"no_transmitter_adapter"}) ++failures;
+    failures += power_orders();
     std::printf("%s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;
 }
