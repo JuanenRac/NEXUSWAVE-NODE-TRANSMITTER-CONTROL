@@ -2,5 +2,9 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 #include "nexuswave_platform.hpp"
+#include "transmitter_link_app.hpp"
 
-extern "C" void app_main(void) { nexuswave::esp::start_node("nexuswave-node-transmitter-control"); }
+extern "C" void app_main(void) {
+    static nexuswave::TransmitterLinkApp node;
+    nexuswave::esp::start_node("nexuswave-node-transmitter-control", nexuswave::Settings{}, &node);
+}

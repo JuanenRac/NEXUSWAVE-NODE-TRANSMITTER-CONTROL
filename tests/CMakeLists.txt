@@ -29,3 +29,7 @@ add_test(NAME transmitter COMMAND test_transmitter)
 add_executable(test_basics test_basics.cpp)
 target_include_directories(test_basics PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../core/base")
 add_test(NAME basics COMMAND test_basics)
+
+# What the node answers over the MQTT link while the chip has no path to a transmitter.
+add_executable(test_link_app test_link_app.cpp)
+add_test(NAME link_app COMMAND test_link_app)
