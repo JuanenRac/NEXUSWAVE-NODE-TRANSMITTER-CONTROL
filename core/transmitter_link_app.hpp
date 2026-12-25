@@ -4,14 +4,17 @@
 // No protocol of a transmitter is implemented (transmitter_adapter.hpp), so the node cannot switch one on or off and
 // must not answer as if it had: both orders are refused. The readings and the power setpoint exist only as a simulation,
 // off at every start and switched on from the serial port (`sim normal`) or the web panel; everything it gives is marked
-// as simulated. Nothing here switches RF on.
+// as simulated. The node may also follow its own power timetable (off as delivered), which moves that setpoint and is
+// bound by the same rules as an order. Nothing here switches RF on.
 
 #pragma once
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -24,12 +27,16 @@
 namespace nexuswave {
 
 constexpr const char* kPowerOrder = "transmitter.power.set";
+// A time of day before 2024 means that no time server has set the clock.
+constexpr std::int64_t kClockSetAfter = 1704067200;
 
 class TransmitterLinkApp : public NodeWithout {
 public:
     // limits_text: the content of config/readings.conf. seconds: a counter of seconds (the steady clock when empty).
-    explicit TransmitterLinkApp(const std::string& limits_text = {}, std::function<std::uint64_t()> seconds = {})
-        : NodeWithout("no_transmitter_adapter"), seconds_(std::move(seconds)) {
+    // utc: seconds since 1970 for the timetable (the clock of the system when empty).
+    explicit TransmitterLinkApp(const std::string& limits_text = {}, std::function<std::uint64_t()> seconds = {},
+                                std::function<std::int64_t()> utc = {})
+        : NodeWithout("no_transmitter_adapter"), seconds_(std::move(seconds)), utc_(std::move(utc)) {
         limits_ok_ = parse_tx_limits(limits_text, limits_, limits_error_);
     }
 
@@ -37,6 +44,12 @@ public:
         const std::lock_guard<std::mutex> lock(mutex_);
         power_control_ = settings.power_control == "1";
         max_power_w_ = std::strtod(settings.max_power_w.c_str(), nullptr);
+        schedule_ = settings.power_schedule == "1";
+        slots_.clear();
+        parse_power_slots(settings.power_slots, slots_);
+        offset_min_ = 0;
+        parse_utc_offset(settings.power_utc_offset_min, offset_min_);
+        applied_ = -1;
     }
 
     std::vector<std::string> capabilities() override {
@@ -97,6 +110,7 @@ public:
             const std::lock_guard<std::mutex> lock(mutex_);
             scenario_ = item.second;
             latched_.fill(false);
+            applied_ = -1;  // the timetable takes over again
             return true;
         }
         return false;
@@ -128,6 +142,18 @@ public:
         out.readings.push_back({"frequency_mhz", text(kSimFrequencyMhz), ""});
         out.readings.push_back({"power_setpoint_w", text(now.target_w), ""});
         out.readings.push_back({"power_max_w", max_power_w_ > 0.0 ? text(max_power_w_) : "-", ""});
+        if (schedule_) {
+            std::int64_t key = 0;
+            double watts = 0.0;
+            const bool known = scheduled(key, watts);
+            const bool waiting = known && applied_ != key;
+            const char* word = !power_control_ || max_power_w_ <= 0.0 || slots_.empty() ? "waiting"
+                               : !known                                                  ? "no_time"
+                               : waiting                                                 ? "waiting"
+                                                                                         : "following";
+            out.readings.push_back({"power_schedule", word, std::string(word) == "following" ? "ok" : "warn"});
+            out.readings.push_back({"scheduled_power_w", known ? text(watts) : "-", ""});
+        }
         const bool open = scenario_ == SimScenario::kInterlockOpen;
         const bool muted = scenario_ == SimScenario::kMuted;
         out.readings.push_back({"interlock", open ? "open" : "closed", open ? "alarm" : "ok"});
@@ -218,8 +244,42 @@ private:
         return nullptr;
     }
 
+    // The step of the timetable for this moment: key tells one start of a step from the next, watts is within the maximum
+    // of the node. False without a timetable or without the time of day. Before the first step of a day the last one of
+    // the day before is still valid. Summer time is not applied by itself.
+    bool scheduled(std::int64_t& key, double& watts) const {
+        const std::int64_t utc = utc_ ? utc_() : static_cast<std::int64_t>(std::time(nullptr));
+        if (slots_.empty() || utc <= kClockSetAfter) return false;
+        const std::int64_t local_min = utc / 60 + offset_min_;
+        std::int64_t day = local_min / 1440;
+        const int minute = static_cast<int>(local_min % 1440);
+        const PowerSlot* current = nullptr;
+        for (const PowerSlot& slot : slots_) {
+            if (slot.minute <= minute) current = &slot;
+        }
+        if (current == nullptr) {
+            current = &slots_.back();
+            --day;
+        }
+        key = day * 1440 + current->minute;
+        watts = static_cast<double>(current->watts);
+        if (max_power_w_ > 0.0 && watts > max_power_w_) watts = max_power_w_;
+        return true;
+    }
+
+    // Takes a step of the timetable once, when it begins. A step the node may not take (a fault, the interlock, mute) is
+    // tried again until it can; an order of the server taken after a step stays until the next one begins.
+    void follow() {
+        std::int64_t key = 0;
+        double watts = 0.0;
+        if (!schedule_ || !scheduled(key, watts) || key == applied_ || refusal_of(watts) != nullptr) return;
+        setpoint_w_ = watts;
+        applied_ = key;
+    }
+
     // The values of this second, and the critical ones latched. The caller holds the lock.
     Snapshot step() {
+        follow();
         Snapshot now;
         now.target_w = target();
         now.sample = simulate_transmitter(scenario_, second(), now.target_w);
@@ -262,6 +322,11 @@ private:
     std::array<bool, kTxReadings> latched_{};
     bool power_control_ = false;
     double max_power_w_ = 0.0;
+    std::function<std::int64_t()> utc_;
+    bool schedule_ = false;
+    std::vector<PowerSlot> slots_;
+    int offset_min_ = 0;
+    std::int64_t applied_ = -1;  // the step of the timetable already taken
     double setpoint_w_ = -1.0;  // none ordered
 };
 
