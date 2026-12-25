@@ -4,8 +4,9 @@
 // No protocol of a transmitter is implemented (transmitter_adapter.hpp), so the node cannot switch one on or off and
 // must not answer as if it had: both orders are refused. The readings and the power setpoint exist only as a simulation,
 // off at every start and switched on from the serial port (`sim normal`) or the web panel; everything it gives is marked
-// as simulated. The node may also follow its own power timetable (off as delivered), which moves that setpoint and is
-// bound by the same rules as an order. Nothing here switches RF on.
+// as simulated. The node may also keep a power timetable of its own in reserve (off as delivered): the server rules
+// while it is there, and only when it has been gone for a set time does the timetable move that setpoint, bound by the
+// same rules as an order. Nothing here switches RF on.
 
 #pragma once
 
@@ -29,6 +30,8 @@ namespace nexuswave {
 constexpr const char* kPowerOrder = "transmitter.power.set";
 // A time of day before 2024 means that no time server has set the clock.
 constexpr std::int64_t kClockSetAfter = 1704067200;
+// The link is asked about once a second: quieter than this, it is taken as down.
+constexpr std::uint64_t kLinkQuietSeconds = 5;
 
 class TransmitterLinkApp : public NodeWithout {
 public:
@@ -50,6 +53,15 @@ public:
         offset_min_ = 0;
         parse_utc_offset(settings.power_utc_offset_min, offset_min_);
         applied_ = -1;
+        fallback_silent_ = settings.power_fallback == "silent";
+        fallback_delay_s_ = std::strtoull(settings.power_fallback_delay_s.c_str(), nullptr, 10);
+        link_seen_ = order_seen_ = second();  // at start the server has the whole delay to show up
+    }
+
+    // To be called about once a second by the platform, with or without a server: the timetable in reserve works then.
+    void tick() {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        step();
     }
 
     std::vector<std::string> capabilities() override {
@@ -58,6 +70,7 @@ public:
     }
 
     bool handle(const NodeOrder& order, std::vector<NodeAnswer>& answers) override {
+        heard_order();  // an order only comes from the server
         if (order.name == "transmitter.start" || order.name == "transmitter.stop") {
             answers = {{"nack", "no_transmitter_adapter"}};
             return true;
@@ -133,7 +146,13 @@ public:
 
     bool panel_view(PanelView& out) override {
         const std::lock_guard<std::mutex> lock(mutex_);
-        if (scenario_ == SimScenario::kOff) return false;
+        // With the timetable in reserve switched on, who rules is shown with or without the simulation.
+        if (scenario_ == SimScenario::kOff) {
+            if (!schedule_) return false;
+            step();
+            reserve_view(out);
+            return true;
+        }
         const Snapshot now = step();
         out.simulated = true;
         for (std::size_t i = 0; i < kTxReadings; ++i) {
@@ -142,18 +161,7 @@ public:
         out.readings.push_back({"frequency_mhz", text(kSimFrequencyMhz), ""});
         out.readings.push_back({"power_setpoint_w", text(now.target_w), ""});
         out.readings.push_back({"power_max_w", max_power_w_ > 0.0 ? text(max_power_w_) : "-", ""});
-        if (schedule_) {
-            std::int64_t key = 0;
-            double watts = 0.0;
-            const bool known = scheduled(key, watts);
-            const bool waiting = known && applied_ != key;
-            const char* word = !power_control_ || max_power_w_ <= 0.0 || slots_.empty() ? "waiting"
-                               : !known                                                  ? "no_time"
-                               : waiting                                                 ? "waiting"
-                                                                                         : "following";
-            out.readings.push_back({"power_schedule", word, std::string(word) == "following" ? "ok" : "warn"});
-            out.readings.push_back({"scheduled_power_w", known ? text(watts) : "-", ""});
-        }
+        reserve_view(out);
         const bool open = scenario_ == SimScenario::kInterlockOpen;
         const bool muted = scenario_ == SimScenario::kMuted;
         out.readings.push_back({"interlock", open ? "open" : "closed", open ? "alarm" : "ok"});
@@ -179,8 +187,10 @@ public:
 
     // One alarm for each reading; all of them inactive (cleared) while the simulation is off. A critical one is latched: it
     // stays until a simulation mode is chosen again, so that a lower power does not clear the fault by itself.
+    // NodeLink asks for them on each connection and once a second while connected: that is how the node knows the link.
     std::vector<NodeAlarm> alarms() override {
         const std::lock_guard<std::mutex> lock(mutex_);
+        link_seen_ = second();
         const Snapshot now = step();
         std::vector<NodeAlarm> out;
         for (std::size_t i = 0; i < kTxReadings; ++i) {
@@ -267,9 +277,47 @@ private:
         return true;
     }
 
+    void heard_order() {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        link_seen_ = order_seen_ = second();
+    }
+
+    // Seconds since the server was last there, by the criterion of the settings.
+    std::uint64_t server_quiet_s() const {
+        const std::uint64_t now = second();
+        const std::uint64_t seen = fallback_silent_ ? order_seen_ : link_seen_;
+        return now > seen ? now - seen : 0;
+    }
+
+    bool node_rules() const { return schedule_ && server_quiet_s() >= fallback_delay_s_; }
+
+    // Who decides the power now, and what the timetable in reserve is doing. The caller holds the lock.
+    void reserve_view(PanelView& out) const {
+        if (!schedule_) return;
+        const bool own = node_rules();
+        const char* who = own ? "node" : !fallback_silent_ && server_quiet_s() > kLinkQuietSeconds ? "server_waiting" : "server";
+        out.readings.push_back({"power_authority", who, std::string(who) == "server" ? "ok" : "warn"});
+        std::int64_t key = 0;
+        double watts = 0.0;
+        const bool known = scheduled(key, watts);
+        const char* word = !own                                                       ? "standby"
+                           : !power_control_ || max_power_w_ <= 0.0 || slots_.empty() ? "waiting"
+                           : !known                                                   ? "no_time"
+                           : applied_ != key                                          ? "waiting"
+                                                                                      : "following";
+        const bool fine = std::string(word) == "following" || std::string(word) == "standby";
+        out.readings.push_back({"power_schedule", word, fine ? "ok" : "warn"});
+        out.readings.push_back({"scheduled_power_w", known ? text(watts) : "-", ""});
+    }
+
     // Takes a step of the timetable once, when it begins. A step the node may not take (a fault, the interlock, mute) is
-    // tried again until it can; an order of the server taken after a step stays until the next one begins.
+    // tried again until it can. While the server rules, the timetable does nothing and forgets what it took, so that the
+    // step of that moment is taken as soon as the node is on its own again.
     void follow() {
+        if (!node_rules()) {
+            applied_ = -1;
+            return;
+        }
         std::int64_t key = 0;
         double watts = 0.0;
         if (!schedule_ || !scheduled(key, watts) || key == applied_ || refusal_of(watts) != nullptr) return;
@@ -327,6 +375,10 @@ private:
     std::vector<PowerSlot> slots_;
     int offset_min_ = 0;
     std::int64_t applied_ = -1;  // the step of the timetable already taken
+    bool fallback_silent_ = false;
+    std::uint64_t fallback_delay_s_ = 300;
+    std::uint64_t link_seen_ = 0;   // second() when the link with the broker was last seen up
+    std::uint64_t order_seen_ = 0;  // second() of the last order of the server
     double setpoint_w_ = -1.0;  // none ordered
 };
 

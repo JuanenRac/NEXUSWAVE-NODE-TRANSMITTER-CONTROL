@@ -110,7 +110,8 @@ static std::string shown(TransmitterLinkApp& app, const std::string& name) {
     return "?";
 }
 
-// The own timetable of the node: off as delivered, bound by the maximum and by the same rules as an order.
+// The timetable in reserve: off as delivered, bound by the maximum and by the same rules as an order, and silent while
+// the server is there.
 static int power_timetable() {
     int failures = 0;
     const auto expect = [&failures](bool condition, int line) {
@@ -120,8 +121,9 @@ static int power_timetable() {
         }
     };
     const std::int64_t midnight = 1767225600;  // 00:00 UTC of one day
-    std::int64_t now = 0;                      // not set yet
-    TransmitterLinkApp app(kLimits, [] { return std::uint64_t{3}; }, [&now] { return now; });
+    std::int64_t now = 0;                      // time of day, not set yet
+    std::uint64_t up = 10;                     // seconds since start
+    TransmitterLinkApp app(kLimits, [&up] { return up; }, [&now] { return now; });
     Settings settings;
     settings.set("power_control", "1");
     settings.set("max_power_w", "300");
@@ -129,43 +131,70 @@ static int power_timetable() {
     app.use_settings(settings);
     app.set_sim("normal");
     now = midnight + 8 * 3600;
-    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_schedule") == "?", __LINE__);  // switched off
+    up += 1000;
+    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_authority") == "?", __LINE__);  // switched off
     settings.set("power_schedule", "1");
     app.use_settings(settings);
-    now = 100;
-    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_schedule") == "no_time", __LINE__);
-    now = midnight + 8 * 3600;
-    expect(metric(app, "power_setpoint_w") == 280.0 && shown(app, "power_schedule") == "following", __LINE__);
-    // An order of the server stays until the next step begins.
+    // At start the server has the whole delay; with the link up it stays in charge.
+    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_authority") == "server", __LINE__);
+    for (int i = 0; i < 400; ++i) {
+        ++up;
+        app.alarms();
+    }
+    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_schedule") == "standby", __LINE__);
     expect(ask(app, "{\"power_w\":150}") == (std::vector<std::string>{"ack:", "done:simulated"}), __LINE__);
-    now += 3600;
-    expect(metric(app, "power_setpoint_w") == 150.0, __LINE__);
-    now = midnight + 23 * 3600;
-    expect(metric(app, "power_setpoint_w") == 100.0, __LINE__);
-    // Before the first step of the next day the last one is still valid; it is not taken twice.
+    // The link is lost: the node waits the delay, then its timetable takes over.
+    up += 299;
+    app.tick();
+    expect(metric(app, "power_setpoint_w") == 150.0 && shown(app, "power_authority") == "server_waiting", __LINE__);
+    up += 1;
+    app.tick();
+    expect(metric(app, "power_setpoint_w") == 280.0 && shown(app, "power_authority") == "node", __LINE__);
+    expect(shown(app, "power_schedule") == "following", __LINE__);
+    // The server is back: it rules at once and the timetable stays quiet.
+    app.alarms();
+    expect(shown(app, "power_authority") == "server" && shown(app, "power_schedule") == "standby", __LINE__);
     ask(app, "{\"power_w\":50}");
-    now = midnight + 86400 + 3600;
-    expect(metric(app, "power_setpoint_w") == 50.0 && shown(app, "scheduled_power_w") == "100.0", __LINE__);
-    // Muted: the raise waits and is taken when it may.
-    app.set_sim("mute");
-    now = midnight + 86400 + 1 * 3600;
-    expect(metric(app, "power_setpoint_w") == 50.0 && shown(app, "power_schedule") == "waiting", __LINE__);
-    app.set_sim("interlock");
-    now = midnight + 86400 + 8 * 3600;
+    now = midnight + 23 * 3600;
+    app.alarms();
     expect(metric(app, "power_setpoint_w") == 50.0, __LINE__);
+    // Gone again: the step of this moment is taken. Muted, the raise waits.
+    up += 300;
+    expect(metric(app, "power_setpoint_w") == 100.0, __LINE__);
+    app.set_sim("mute");
+    now = midnight + 86400 + 8 * 3600;
+    expect(metric(app, "power_setpoint_w") == 100.0 && shown(app, "power_schedule") == "waiting", __LINE__);
     app.set_sim("normal");
     expect(metric(app, "power_setpoint_w") == 280.0, __LINE__);
-    // The maximum of the node wins, and the local time is the one of the offset.
+    // Before the first step of a day the last one of the day before is valid; without the time of day nothing is done.
+    now = midnight + 2 * 86400 + 3600;
+    expect(metric(app, "power_setpoint_w") == 100.0, __LINE__);
+    now = 100;
+    expect(metric(app, "power_setpoint_w") == 100.0 && shown(app, "power_schedule") == "no_time", __LINE__);
+    // "silent": a link that is up is not enough, an order of the server is.
+    settings.set("power_fallback", "silent");
+    settings.set("power_fallback_delay_s", "60");
     settings.set("max_power_w", "200");
     settings.set("power_utc_offset_min", "60");
     app.use_settings(settings);
-    now = midnight + 6 * 3600;  // 07:00 local
-    expect(metric(app, "power_setpoint_w") == 200.0, __LINE__);
+    now = midnight + 3 * 86400 + 6 * 3600;  // 07:00 local
+    for (int i = 0; i < 61; ++i) {
+        ++up;
+        app.alarms();
+    }
+    expect(metric(app, "power_setpoint_w") == 200.0 && shown(app, "power_authority") == "node", __LINE__);
+    ask(app, "{\"power_w\":40}");
+    expect(metric(app, "power_setpoint_w") == 40.0 && shown(app, "power_authority") == "server", __LINE__);
+    // Without the simulation there is nothing to drive, and the panel still says who rules.
+    app.set_sim("off");
+    PanelView view;
+    expect(app.panel_view(view) && !view.simulated && shown(app, "power_authority") == "server", __LINE__);
+    // Without power control the node takes no step, on its own or not.
     settings.set("power_control", "0");
-    settings.set("max_power_w", "300");
     app.use_settings(settings);
-    now = midnight + 22 * 3600;  // 23:00 local
-    expect(metric(app, "power_setpoint_w") == 200.0 && shown(app, "power_schedule") == "waiting", __LINE__);
+    app.set_sim("normal");
+    up += 100;
+    expect(shown(app, "power_schedule") == "waiting", __LINE__);
     return failures;
 }
 

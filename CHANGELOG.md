@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The power timetable of the node is now a reserve: the server rules while it is there, and the timetable acts only after the server has been gone for `power_fallback_delay_s` (300 s), by the criterion of `power_fallback` (the link with the broker by default). The panel says who decides the power. The chip drives the timetable also with no server at all. Simulation only, tried on a PC.
+- Common base copied from NEXUSWAVE-FIRMWARE: confirmation for a function that puts a warning on air, and the two settings above.
+
 - Own power timetable of the node, in simulation and off as delivered (`power_schedule`, `power_slots`, `power_utc_offset_min`): each step is taken once, within the maximum of the node, and waits with a fault, mute or an open interlock. The panel shows whether it is followed. Nothing switches RF on. Tried on a PC, not on a board.
 - Common base copied from NEXUSWAVE-FIRMWARE: the settings of the web panel are grouped by area, with names in eight languages and lists for what is on or off.
 
