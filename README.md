@@ -25,13 +25,13 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**Where it stands:** version 0.0.4. So far there are first working pieces, tried only with automated tests on a PC; the rest of the features below are planned. Nothing has been tried on real hardware.
+**Where it stands:** version 0.0.5. So far there are first working pieces, tried only with automated tests on a PC; the rest of the features below are planned. Nothing has been tried on real hardware.
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE is a modular platform of nodes, subsystems and tools to generate, process, distribute, monitor and control analog FM broadcast. It works with MPX baseband; it does not generate or amplify RF.
 
-Manages compatible transmitters: telemetry, alarms, interlocks and control orders of authorised users. It generates no RF. Critical protections stay physical or in an independent controller. The platform and the transmitter interfaces are not decided. Today it has, tried only with host tests: the interlock state machine, a simulated power sequence with inhibit, trips and timings read from a settings file, and the answers to the orders of the server (ACK or NACK, then done or failed), with starting behind a local permission that is off by default. The firmware drives no device and speaks to no transmitter. For the Waveshare ESP32-P4-ETH board its firmware also has the network, the settings on the serial port and signed updates (from a package or from GitHub, both off by default); it has not run on the board. On the chip it can give SIMULATED transmitter readings (power, SWR, temperatures, supply and consumption), off at every start and switched on from the serial port, with limits that raise alarms over MQTT and a panel on the web; nothing is measured and no order switches RF on. It also takes a power order, off as delivered and never above the maximum set on the node; only the simulated transmitter has a setpoint, and with the simulation off the order is refused. The signed-in administrator can switch the simulation in the web panel.
+Manages compatible transmitters: telemetry, alarms, interlocks and control orders of authorised users. It generates no RF. Critical protections stay physical or in an independent controller. The platform and the transmitter interfaces are not decided. Today it has, tried only with host tests: the interlock state machine, a simulated power sequence with inhibit, trips and timings read from a settings file, and the answers to the orders of the server (ACK or NACK, then done or failed), with starting behind a local permission that is off by default. The firmware drives no device and speaks to no transmitter. For the Waveshare ESP32-P4-ETH board its firmware also has the network, the settings on the serial port and signed updates (from a package or from GitHub, both off by default); it has not run on the board. On the chip it can give SIMULATED transmitter readings (power, SWR, temperatures, supply and consumption), off at every start and switched on from the serial port, with limits that raise alarms over MQTT and a panel on the web; nothing is measured and no order switches RF on. It also takes a power order, off as delivered and never above the maximum set on the node; only the simulated transmitter has a setpoint, and with the simulation off the order is refused. The signed-in administrator can switch the simulation in the web panel. The node's web panel groups the settings by area (node and network, panel and updates and, where the node has them, network audio and transmitter power), with names in eight languages and a list for everything that is on or off; tried on a PC, not on a board. The node can follow its own power timetable, in simulation and off as delivered.
 
 ## Project status
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.5] - Reserve power timetable of the node
+
 - The power timetable of the node is now a reserve: the server rules while it is there, and the timetable acts only after the server has been gone for `power_fallback_delay_s` (300 s), by the criterion of `power_fallback` (the link with the broker by default). The panel says who decides the power. The chip drives the timetable also with no server at all. Simulation only, tried on a PC.
 - Common base copied from NEXUSWAVE-FIRMWARE: confirmation for a function that puts a warning on air, and the two settings above.
 

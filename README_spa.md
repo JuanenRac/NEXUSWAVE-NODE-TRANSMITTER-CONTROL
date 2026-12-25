@@ -25,13 +25,13 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**Dónde está:** versión 0.0.4. Por ahora hay unas primeras piezas que funcionan, probadas solo con pruebas automáticas en un PC; el resto de las funciones de abajo están previstas. Nada se ha probado en hardware real.
+**Dónde está:** versión 0.0.5. Por ahora hay unas primeras piezas que funcionan, probadas solo con pruebas automáticas en un PC; el resto de las funciones de abajo están previstas. Nada se ha probado en hardware real.
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos, una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes, y las respuestas a las órdenes del servidor (ACK o NACK y después hecha o fallida), con el arranque tras un permiso local apagado por defecto. El firmware no gobierna ningún dispositivo ni habla con ningún transmisor. Para la placa Waveshare ESP32-P4-ETH su firmware tiene además la red, los ajustes por el puerto serie y las actualizaciones firmadas (desde un paquete o desde GitHub, las dos apagadas por defecto); no se ha ejecutado en la placa. En el chip puede dar lecturas SIMULADAS del transmisor (potencia, ROE, temperaturas, alimentación y consumo), apagadas en cada arranque y encendidas desde el puerto serie, con límites que levantan alarmas por MQTT y un panel en la web; no se mide nada y ninguna orden enciende la RF. Admite además una orden de potencia, apagada de fábrica y nunca por encima del máximo puesto en el nodo; solo el transmisor simulado tiene consigna, y con la simulación apagada la orden se rechaza. El administrador con sesión puede activar la simulación desde el panel web.
+Gestiona transmisores compatibles: telemetría, alarmas, interlocks y órdenes de control de usuarios autorizados. No genera RF. Las protecciones críticas siguen siendo físicas o de un controlador independiente. La plataforma y las interfaces con el transmisor no están decididas. Hoy tiene, probado solo con pruebas en el PC: la máquina de estados de enclavamientos, una secuencia de potencia simulada con inhibición, disparos y tiempos leídos de un fichero de ajustes, y las respuestas a las órdenes del servidor (ACK o NACK y después hecha o fallida), con el arranque tras un permiso local apagado por defecto. El firmware no gobierna ningún dispositivo ni habla con ningún transmisor. Para la placa Waveshare ESP32-P4-ETH su firmware tiene además la red, los ajustes por el puerto serie y las actualizaciones firmadas (desde un paquete o desde GitHub, las dos apagadas por defecto); no se ha ejecutado en la placa. En el chip puede dar lecturas SIMULADAS del transmisor (potencia, ROE, temperaturas, alimentación y consumo), apagadas en cada arranque y encendidas desde el puerto serie, con límites que levantan alarmas por MQTT y un panel en la web; no se mide nada y ninguna orden enciende la RF. Admite además una orden de potencia, apagada de fábrica y nunca por encima del máximo puesto en el nodo; solo el transmisor simulado tiene consigna, y con la simulación apagada la orden se rechaza. El administrador con sesión puede activar la simulación desde el panel web. El panel web del nodo agrupa los ajustes por áreas (nodo y red, panel y actualizaciones y, donde el nodo los tiene, audio en la red y potencia del transmisor), con nombres en ocho idiomas y una lista para todo lo que se activa o desactiva; probado en un PC, no en una placa. El nodo puede seguir su propio horario de potencia, en simulación y apagado de fábrica.
 
 ## Estado del proyecto
 
