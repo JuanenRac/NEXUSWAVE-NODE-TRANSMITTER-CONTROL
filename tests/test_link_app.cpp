@@ -198,6 +198,42 @@ static int power_timetable() {
     return failures;
 }
 
+// The same through the link itself: while it is ticked (the node is connected) the timetable never acts, however long;
+// once the ticks stop (no server) it takes its step after the delay, and the first tick again gives the server back.
+static int timetable_only_without_server() {
+    int failures = 0;
+    const auto expect = [&failures](bool condition, int line) {
+        if (!condition) {
+            std::printf("FAIL line %d\n", line);
+            ++failures;
+        }
+    };
+    std::uint64_t up = 10;
+    TransmitterLinkApp app(kLimits, [&up] { return up; }, [] { return std::int64_t{1767225600 + 8 * 3600}; });
+    Settings settings;
+    settings.set("power_control", "1");
+    settings.set("max_power_w", "300");
+    settings.set("power_slots", "07:00=280");
+    settings.set("power_schedule", "1");
+    app.use_settings(settings);
+    app.set_sim("normal");
+    Recorder client;
+    NodeLink link("tx-1", client, app);
+    link.on_connected(up * 1000, std::nullopt);
+    for (int i = 0; i < 1200; ++i) {
+        ++up;
+        link.tick(up * 1000, std::nullopt);
+        app.tick();
+    }
+    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_schedule") == "standby", __LINE__);
+    up += 300;
+    app.tick();
+    expect(metric(app, "power_setpoint_w") == 280.0 && shown(app, "power_authority") == "node", __LINE__);
+    link.on_connected(up * 1000, std::nullopt);
+    expect(shown(app, "power_authority") == "server" && shown(app, "power_schedule") == "standby", __LINE__);
+    return failures;
+}
+
 int main() {
     TransmitterLinkApp app;
     Recorder client;
@@ -218,6 +254,7 @@ int main() {
     if (app.health_messages() != std::vector<std::string>{"no_transmitter_adapter"}) ++failures;
     failures += power_orders();
     failures += power_timetable();
+    failures += timetable_only_without_server();
     std::printf("%s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;
 }
