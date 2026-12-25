@@ -25,13 +25,13 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**A che punto è:** versione 0.0.4. Finora ci sono i primi pezzi funzionanti, provati solo con test automatici su PC; le altre funzioni descritte sotto sono previste. Nulla è stato provato su hardware reale.
+**A che punto è:** versione 0.0.5. Finora ci sono i primi pezzi funzionanti, provati solo con test automatici su PC; le altre funzioni descritte sotto sono previste. Nulla è stato provato su hardware reale.
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE è una piattaforma modulare di nodi, sottosistemi e strumenti per generare, elaborare, distribuire, sorvegliare e controllare la radiodiffusione FM analogica. Lavora con MPX in banda base; non genera né amplifica RF.
 
-Gestisce trasmettitori compatibili: telemetria, allarmi, interblocchi e comandi di utenti autorizzati. Non genera RF. Le protezioni critiche restano fisiche o in un controllore indipendente. Piattaforma e interfacce verso il trasmettitore non sono decise. Oggi ci sono, provati solo con test su PC: la macchina a stati degli interblocchi, una sequenza di potenza simulata con inibizione, scatti e tempi letti da un file di impostazioni e le risposte ai comandi del server (ACK o NACK, poi eseguito o fallito), con l'avvio subordinato a un permesso locale spento in origine. Il firmware non comanda alcun dispositivo e non dialoga con alcun trasmettitore. Per la scheda Waveshare ESP32-P4-ETH il firmware ha anche la rete, le impostazioni dalla porta seriale e gli aggiornamenti firmati (da un pacchetto o da GitHub, entrambi disattivati per impostazione predefinita); non è stato eseguito sulla scheda. Sul chip può fornire letture SIMULATE del trasmettitore (potenza, ROS, temperature, alimentazione e consumo), spente a ogni avvio e attivate dalla porta seriale, con limiti che generano allarmi via MQTT e un pannello web; nulla è misurato e nessun comando accende la RF. Accetta anche un comando di potenza, spento alla consegna e mai oltre il massimo impostato sul nodo; solo il trasmettitore simulato ha un valore impostato, e con la simulazione spenta il comando è rifiutato. L'amministratore connesso può attivare la simulazione dal pannello web.
+Gestisce trasmettitori compatibili: telemetria, allarmi, interblocchi e comandi di utenti autorizzati. Non genera RF. Le protezioni critiche restano fisiche o in un controllore indipendente. Piattaforma e interfacce verso il trasmettitore non sono decise. Oggi ci sono, provati solo con test su PC: la macchina a stati degli interblocchi, una sequenza di potenza simulata con inibizione, scatti e tempi letti da un file di impostazioni e le risposte ai comandi del server (ACK o NACK, poi eseguito o fallito), con l'avvio subordinato a un permesso locale spento in origine. Il firmware non comanda alcun dispositivo e non dialoga con alcun trasmettitore. Per la scheda Waveshare ESP32-P4-ETH il firmware ha anche la rete, le impostazioni dalla porta seriale e gli aggiornamenti firmati (da un pacchetto o da GitHub, entrambi disattivati per impostazione predefinita); non è stato eseguito sulla scheda. Sul chip può fornire letture SIMULATE del trasmettitore (potenza, ROS, temperature, alimentazione e consumo), spente a ogni avvio e attivate dalla porta seriale, con limiti che generano allarmi via MQTT e un pannello web; nulla è misurato e nessun comando accende la RF. Accetta anche un comando di potenza, spento alla consegna e mai oltre il massimo impostato sul nodo; solo il trasmettitore simulato ha un valore impostato, e con la simulazione spenta il comando è rifiutato. L'amministratore connesso può attivare la simulazione dal pannello web. Il pannello web del nodo raggruppa le impostazioni per aree (nodo e rete, pannello e aggiornamenti e, dove il nodo le ha, audio in rete e potenza del trasmettitore), con nomi in otto lingue e un elenco per tutto ciò che si attiva o disattiva; provato su un PC, non su una scheda. Il nodo può seguire un proprio orario di potenza, in simulazione e disattivato di fabbrica.
 
 ## Stato del progetto
 
