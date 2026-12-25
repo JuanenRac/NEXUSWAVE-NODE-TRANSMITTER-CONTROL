@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Own power timetable of the node, in simulation and off as delivered (`power_schedule`, `power_slots`, `power_utc_offset_min`): each step is taken once, within the maximum of the node, and waits with a fault, mute or an open interlock. The panel shows whether it is followed. Nothing switches RF on. Tried on a PC, not on a board.
+- Common base copied from NEXUSWAVE-FIRMWARE: the settings of the web panel are grouped by area, with names in eight languages and lists for what is on or off.
+
 ## [0.0.4] - Secure web panel, broker link and package updates
 
 - With the interlock open the node takes no power order above 0 W (`interlock_open`), a lower one included, whatever the server asks; a test covers it.

@@ -101,6 +101,74 @@ static int power_orders() {
     return failures;
 }
 
+static std::string shown(TransmitterLinkApp& app, const std::string& name) {
+    PanelView view;
+    app.panel_view(view);
+    for (const PanelReading& reading : view.readings) {
+        if (reading.name == name) return reading.value;
+    }
+    return "?";
+}
+
+// The own timetable of the node: off as delivered, bound by the maximum and by the same rules as an order.
+static int power_timetable() {
+    int failures = 0;
+    const auto expect = [&failures](bool condition, int line) {
+        if (!condition) {
+            std::printf("FAIL line %d\n", line);
+            ++failures;
+        }
+    };
+    const std::int64_t midnight = 1767225600;  // 00:00 UTC of one day
+    std::int64_t now = 0;                      // not set yet
+    TransmitterLinkApp app(kLimits, [] { return std::uint64_t{3}; }, [&now] { return now; });
+    Settings settings;
+    settings.set("power_control", "1");
+    settings.set("max_power_w", "300");
+    settings.set("power_slots", "07:00=280,23:00=100");
+    app.use_settings(settings);
+    app.set_sim("normal");
+    now = midnight + 8 * 3600;
+    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_schedule") == "?", __LINE__);  // switched off
+    settings.set("power_schedule", "1");
+    app.use_settings(settings);
+    now = 100;
+    expect(metric(app, "power_setpoint_w") == 300.0 && shown(app, "power_schedule") == "no_time", __LINE__);
+    now = midnight + 8 * 3600;
+    expect(metric(app, "power_setpoint_w") == 280.0 && shown(app, "power_schedule") == "following", __LINE__);
+    // An order of the server stays until the next step begins.
+    expect(ask(app, "{\"power_w\":150}") == (std::vector<std::string>{"ack:", "done:simulated"}), __LINE__);
+    now += 3600;
+    expect(metric(app, "power_setpoint_w") == 150.0, __LINE__);
+    now = midnight + 23 * 3600;
+    expect(metric(app, "power_setpoint_w") == 100.0, __LINE__);
+    // Before the first step of the next day the last one is still valid; it is not taken twice.
+    ask(app, "{\"power_w\":50}");
+    now = midnight + 86400 + 3600;
+    expect(metric(app, "power_setpoint_w") == 50.0 && shown(app, "scheduled_power_w") == "100.0", __LINE__);
+    // Muted: the raise waits and is taken when it may.
+    app.set_sim("mute");
+    now = midnight + 86400 + 1 * 3600;
+    expect(metric(app, "power_setpoint_w") == 50.0 && shown(app, "power_schedule") == "waiting", __LINE__);
+    app.set_sim("interlock");
+    now = midnight + 86400 + 8 * 3600;
+    expect(metric(app, "power_setpoint_w") == 50.0, __LINE__);
+    app.set_sim("normal");
+    expect(metric(app, "power_setpoint_w") == 280.0, __LINE__);
+    // The maximum of the node wins, and the local time is the one of the offset.
+    settings.set("max_power_w", "200");
+    settings.set("power_utc_offset_min", "60");
+    app.use_settings(settings);
+    now = midnight + 6 * 3600;  // 07:00 local
+    expect(metric(app, "power_setpoint_w") == 200.0, __LINE__);
+    settings.set("power_control", "0");
+    settings.set("max_power_w", "300");
+    app.use_settings(settings);
+    now = midnight + 22 * 3600;  // 23:00 local
+    expect(metric(app, "power_setpoint_w") == 200.0 && shown(app, "power_schedule") == "waiting", __LINE__);
+    return failures;
+}
+
 int main() {
     TransmitterLinkApp app;
     Recorder client;
@@ -120,6 +188,7 @@ int main() {
     }
     if (app.health_messages() != std::vector<std::string>{"no_transmitter_adapter"}) ++failures;
     failures += power_orders();
+    failures += power_timetable();
     std::printf("%s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;
 }

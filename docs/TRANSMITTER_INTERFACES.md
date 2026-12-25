@@ -63,3 +63,13 @@ No transmitter is driven: there is no protocol of any manufacturer here. The ord
 | `nack` `interlock_open` | the interlock is open: only 0 W is taken, whatever the server asks |
 
 To try it: `set power_control 1`, `set max_power_w 300`, restart the node, and switch the simulation on (`sim normal` or the panel). Readings reach the server with `mqtt readings 2000` on the serial port: forward and reflected power, SWR, temperatures, supply voltage, drain current, consumption, frequency, setpoint, maximum, interlock, mute and fault, all marked as simulated. A critical alarm stays latched until a simulation mode is chosen again.
+
+## Own power timetable (simulation only)
+
+For a node that has to change its power by the hour without a server. Off as delivered: `set power_schedule 1`, `set power_slots 07:00=300,23:00=100` (at most 12 steps) and, for local time, `set power_utc_offset_min 60`; also in the web panel, used from the next start. It needs `power_control`, `max_power_w`, the time of day (`ntp_server`) and, while there is no adapter, the simulation.
+
+- A step is taken once, when it begins, and never above `max_power_w`. Before the first step of a day the last one of the day before is valid. Summer time is not applied by itself.
+- A step that would raise the power with a fault or mute, or give power with the interlock open, waits and is taken when it may.
+- An order of the server taken after a step stays until the next step begins. NEXUSWAVE-SERVER has a timetable of its own: use one of the two, or know that the last one to speak wins.
+- The panel says whether the timetable is followed, waiting or without the time of day, and the power it asks for.
+
