@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Common base copied from NEXUSWAVE-FIRMWARE: with `update_github` on, a button of the web panel looks for a newer release on GitHub at once and says how it went, in eight languages. Host tests only.
+- No update and no roll back starts while the node says that a restart would cut something.
 - Web panel of the node: every password field has a button that shows what is typed and hides it again.
 
 - Test: through the link itself, the reserve power timetable never acts while the server link is ticked, takes its step only after the delay without it, and gives the server back at once when it returns.
