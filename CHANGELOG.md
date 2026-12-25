@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [Unreleased]
+
+- Web panel of the node: every password field has a button that shows what is typed and hides it again.
 
 - Test: through the link itself, the reserve power timetable never acts while the server link is ticked, takes its step only after the delay without it, and gives the server back at once when it returns.
 
