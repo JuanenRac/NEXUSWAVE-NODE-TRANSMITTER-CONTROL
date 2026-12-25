@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- With the interlock open the node takes no power order above 0 W (`interlock_open`), a lower one included, whatever the server asks; a test covers it.
 - New order `transmitter.power.set` (`{"power_w": n}`) with its answer. Off from the factory (`set power_control 1`), and the node's own `set max_power_w <watts>` wins over whatever is asked: without it no order is taken. Fault, open interlock and mute come first (only a lower power is taken). Only the simulated transmitter has a setpoint; with the simulation off the order is refused, and nothing switches RF on.
 - Simulated readings: the frequency, the power setpoint and maximum of the node, and the interlock, mute and fault states; new modes `sim interlock` and `sim mute`. A critical alarm is latched until a mode is chosen again. The values follow the setpoint.
 - The simulation can be switched on and off from the web panel by the signed-in administrator (`set panel_sim 0` closes it). The server takes `transmitter.status`.

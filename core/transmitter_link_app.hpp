@@ -205,15 +205,15 @@ private:
         return false;
     }
 
-    // Why a power order is not taken, or nullptr. Fault, interlock and mute come before the order; lowering is always
-    // taken.
+    // Why a power order is not taken, or nullptr. With the interlock open no power is taken at all, only 0 W, whatever the
+    // server orders. Fault and mute come before the order too, and a lower power is taken with them.
     const char* refusal_of(double wanted) const {
         if (!power_control_) return "power_control_off";
         if (max_power_w_ <= 0.0) return "no_node_maximum";
         if (scenario_ == SimScenario::kOff) return "no_transmitter_adapter";
+        if (wanted > 0.0 && scenario_ == SimScenario::kInterlockOpen) return "interlock_open";
         if (wanted <= target()) return nullptr;
         if (faulted()) return "fault";
-        if (scenario_ == SimScenario::kInterlockOpen) return "interlock_open";
         if (scenario_ == SimScenario::kMuted) return "muted";
         return nullptr;
     }

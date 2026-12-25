@@ -59,6 +59,7 @@ No transmitter is driven: there is no protocol of any manufacturer here. The ord
 | `nack` `power_control_off` | `set power_control 1` is missing (off from the factory) |
 | `nack` `no_node_maximum` | `set max_power_w <watts>` is missing |
 | `nack` `no_transmitter_adapter` | the simulation is off: nothing to set |
-| `nack` `fault`, `interlock_open`, `muted` | the node is held; only a lower power is taken |
+| `nack` `fault`, `muted` | the node is held; only a lower power is taken |
+| `nack` `interlock_open` | the interlock is open: only 0 W is taken, whatever the server asks |
 
 To try it: `set power_control 1`, `set max_power_w 300`, restart the node, and switch the simulation on (`sim normal` or the panel). Readings reach the server with `mqtt readings 2000` on the serial port: forward and reflected power, SWR, temperatures, supply voltage, drain current, consumption, frequency, setpoint, maximum, interlock, mute and fault, all marked as simulated. A critical alarm stays latched until a simulation mode is chosen again.

@@ -85,6 +85,12 @@ static int power_orders() {
     expect(ask(app, "{\"power_w\":200}") == Answers{"nack:muted"}, __LINE__);
     expect(app.set_sim("interlock"), __LINE__);
     expect(metric(app, "interlock_open") == 1.0 && ask(app, "{\"power_w\":200}") == Answers{"nack:interlock_open"}, __LINE__);
+    // Open interlock: a lower power and the one already set are refused too; only 0 W is taken.
+    expect(ask(app, "{\"power_w\":50}") == Answers{"nack:interlock_open"}, __LINE__);
+    expect(ask(app, "{\"power_w\":1}") == Answers{"nack:interlock_open"}, __LINE__);
+    expect(metric(app, "forward_power_w") == 0.0, __LINE__);
+    expect(ask(app, "{\"power_w\":0}") != Answers{"nack:interlock_open"}, __LINE__);
+    expect(app.set_sim("normal") && ask(app, "{\"power_w\":50}") == (Answers{"ack:", "done:simulated"}), __LINE__);
     expect(app.set_sim("swr"), __LINE__);
     expect(metric(app, "fault_active") == 1.0 && ask(app, "{\"power_w\":200}") == Answers{"nack:fault"}, __LINE__);
     // Latched: taking the power away does not clear it, choosing a mode again does.
