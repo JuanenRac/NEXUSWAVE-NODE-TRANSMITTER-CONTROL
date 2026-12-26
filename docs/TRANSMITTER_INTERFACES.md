@@ -50,7 +50,7 @@ The node has no adapter, so it has nothing to measure. To try the panel, the ala
 
 ## Power setpoint and readings (simulation only)
 
-No transmitter is driven: there is no protocol of any manufacturer here. The order `transmitter.power.set` (`{"power_w": 250}`) acts on the simulated transmitter so that the server, Studio and the panel can be tried. It never switches RF on.
+No transmitter is driven: there is no protocol of any manufacturer here. The order `transmitter.power.set` (`{"power_w": 250}`) acts on the simulated transmitter so that the server, Studio and the panel can be tried. It never switches RF on. The order `transmitter.frequency.set` (`{"frequency_mhz": 98.5}`, 87.5 to 108) does the same for the FM frequency of the simulated transmitter, with power control on and the simulation on; it is kept until the node restarts.
 
 | Answer | Meaning |
 |---|---|
