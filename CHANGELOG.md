@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.6] - FM frequency of the simulated transmitter and safer updates
+
 - New order `transmitter.frequency.set`: the FM frequency of the simulated transmitter (87.5 to 108 MHz), refused with power control or the simulation off. No transmitter is driven.
 - Project manifest: maturity `functional`, shown by the README files and the banner. Tried with automated tests and simulation, not on real hardware.
 
