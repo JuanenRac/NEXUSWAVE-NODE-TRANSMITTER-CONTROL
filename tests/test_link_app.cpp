@@ -28,9 +28,9 @@ static const char* const kLimits =
     "drain_current_a.alarm_low=0\ndrain_current_a.warn_low=0\ndrain_current_a.warn_high=11\ndrain_current_a.alarm_high=13\n"
     "consumption_w.alarm_low=0\nconsumption_w.warn_low=0\nconsumption_w.warn_high=580\nconsumption_w.alarm_high=650\n";
 
-static std::vector<std::string> ask(TransmitterLinkApp& app, const std::string& arguments) {
+static std::vector<std::string> ask(TransmitterLinkApp& app, const std::string& arguments, const char* name = kPowerOrder) {
     Json parsed;
-    NodeOrder order{"r", kPowerOrder, 2000, parse_json(arguments, parsed) ? &parsed : nullptr};
+    NodeOrder order{"r", name, 2000, parse_json(arguments, parsed) ? &parsed : nullptr};
     std::vector<NodeAnswer> answers;
     std::vector<std::string> out;
     if (app.handle(order, answers)) {
@@ -67,11 +67,15 @@ static int power_orders() {
     expect(ask(app, "{\"power_w\":100}") == Answers{"nack:no_node_maximum"}, __LINE__);
     settings.set("max_power_w", "250");
     app.use_settings(settings);
-    expect(app.capabilities() == Answers{kPowerOrder}, __LINE__);
+    expect(app.capabilities() == Answers{kPowerOrder, kFrequencyOrder}, __LINE__);
     expect(ask(app, "{\"power_w\":100}") == Answers{"nack:no_transmitter_adapter"}, __LINE__);
     expect(app.set_sim("normal"), __LINE__);
     expect(metric(app, "power_setpoint_w") == 250.0 && metric(app, "power_max_w") == 250.0, __LINE__);
     expect(metric(app, "frequency_mhz") == kSimFrequencyMhz, __LINE__);
+    expect(ask(app, "{\"frequency_mhz\":101.3}", kFrequencyOrder) == (Answers{"ack:", "done:simulated"}), __LINE__);
+    expect(metric(app, "frequency_mhz") == 101.3, __LINE__);
+    expect(ask(app, "{\"frequency_mhz\":120}", kFrequencyOrder) == Answers{"nack:invalid_frequency"}, __LINE__);
+    expect(ask(app, "{}", kFrequencyOrder) == Answers{"nack:invalid_frequency"}, __LINE__);
     expect(ask(app, "{\"power_w\":100}") == (Answers{"ack:", "done:simulated"}), __LINE__);
     expect(metric(app, "forward_power_w") == 100.0 && metric(app, "fault_active") == 0.0, __LINE__);
     expect(ask(app, "{\"power_w\":5000}") == (Answers{"ack:", "done:limited_to_node_maximum"}), __LINE__);

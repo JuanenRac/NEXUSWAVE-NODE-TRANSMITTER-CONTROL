@@ -28,6 +28,7 @@
 namespace nexuswave {
 
 constexpr const char* kPowerOrder = "transmitter.power.set";
+constexpr const char* kFrequencyOrder = "transmitter.frequency.set";
 // A time of day before 2024 means that no time server has set the clock.
 constexpr std::int64_t kClockSetAfter = 1704067200;
 // The link is asked about once a second: quieter than this, it is taken as down.
@@ -66,13 +67,17 @@ public:
 
     std::vector<std::string> capabilities() override {
         const std::lock_guard<std::mutex> lock(mutex_);
-        return power_control_ ? std::vector<std::string>{kPowerOrder} : std::vector<std::string>{};
+        return power_control_ ? std::vector<std::string>{kPowerOrder, kFrequencyOrder} : std::vector<std::string>{};
     }
 
     bool handle(const NodeOrder& order, std::vector<NodeAnswer>& answers) override {
         heard_order();  // an order only comes from the server
         if (order.name == "transmitter.start" || order.name == "transmitter.stop") {
             answers = {{"nack", "no_transmitter_adapter"}};
+            return true;
+        }
+        if (order.name == kFrequencyOrder) {
+            answers = frequency_answers(order.arguments);
             return true;
         }
         if (order.name != kPowerOrder) return false;
@@ -158,7 +163,7 @@ public:
         for (std::size_t i = 0; i < kTxReadings; ++i) {
             out.readings.push_back({kTxReadingNames[i], text(now.sample[i]), state_of(i, now)});
         }
-        out.readings.push_back({"frequency_mhz", text(kSimFrequencyMhz), ""});
+        out.readings.push_back({"frequency_mhz", frequency_text(frequency_mhz_), ""});
         out.readings.push_back({"power_setpoint_w", text(now.target_w), ""});
         out.readings.push_back({"power_max_w", max_power_w_ > 0.0 ? text(max_power_w_) : "-", ""});
         reserve_view(out);
@@ -176,7 +181,7 @@ public:
         const Snapshot now = step();
         out = NodeReadings{"transmitter.status", {}, true};
         for (std::size_t i = 0; i < kTxReadings; ++i) out.metrics.emplace_back(kTxReadingNames[i], now.sample[i]);
-        out.metrics.emplace_back("frequency_mhz", kSimFrequencyMhz);
+        out.metrics.emplace_back("frequency_mhz", frequency_mhz_);
         out.metrics.emplace_back("power_setpoint_w", now.target_w);
         out.metrics.emplace_back("power_max_w", max_power_w_);
         out.metrics.emplace_back("interlock_open", scenario_ == SimScenario::kInterlockOpen ? 1.0 : 0.0);
@@ -226,6 +231,27 @@ private:
         if (value == nullptr || value->type != Json::Type::kNumber) return false;
         out = std::strtod(value->text.c_str(), nullptr);
         return out >= 0.0 && out <= 100000.0;
+    }
+
+    // Two decimals: the other figures of the panel have one.
+    static std::string frequency_text(double mhz) {
+        char out[16];
+        std::snprintf(out, sizeof(out), "%.2f", mhz);
+        return out;
+    }
+
+    // The frequency of the simulated transmitter, kept until the node restarts. It never switches RF on.
+    std::vector<NodeAnswer> frequency_answers(const Json* arguments) {
+        const Json* value = arguments != nullptr && arguments->members.size() == 1 ? arguments->member("frequency_mhz") : nullptr;
+        const double mhz = value != nullptr && value->type == Json::Type::kNumber ? std::strtod(value->text.c_str(), nullptr) : 0.0;
+        if (!(mhz >= 87.5 && mhz <= 108.0)) return {{"nack", "invalid_frequency"}};
+        const std::lock_guard<std::mutex> lock(mutex_);
+        step();
+        if (!power_control_) return {{"nack", "power_control_off"}};
+        if (scenario_ == SimScenario::kOff) return {{"nack", "no_transmitter_adapter"}};
+        if (faulted()) return {{"nack", "fault"}};
+        frequency_mhz_ = mhz;
+        return {{"ack", ""}, {"done", "simulated"}};
     }
 
     // The setpoint in use: what was ordered, or the nominal figure of the simulation; never over the maximum of the node.
@@ -380,6 +406,7 @@ private:
     std::uint64_t link_seen_ = 0;   // second() when the link with the broker was last seen up
     std::uint64_t order_seen_ = 0;  // second() of the last order of the server
     double setpoint_w_ = -1.0;  // none ordered
+    double frequency_mhz_ = kSimFrequencyMhz;
 };
 
 }  // namespace nexuswave
